@@ -81,7 +81,7 @@ class _TelaPrincipalEstado extends State<TelaPrincipal> {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         body: Column(children: [
-          _Cabecalho(completo: _aba == 0),
+          _Cabecalho(completo: _aba == 0 && MediaQuery.sizeOf(context).height >= 600),
           Transform.translate(
             offset: const Offset(0, -22),
             child: _BarraAbas(abas: abas, atual: _aba, aoTocar: irPara),
