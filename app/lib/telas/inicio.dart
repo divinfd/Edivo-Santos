@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../api.dart';
 import '../comum.dart';
@@ -22,7 +23,6 @@ class _TelaPrincipalEstado extends State<TelaPrincipal> {
   int _aba = 0;
   int _rodada = 0;
   int _pendentesAntes = Api.pendentes.value;
-  static const _titulos = ['Início', 'Liturgia diária', 'Minha Oração', 'Meu Feedback', 'Contato'];
 
   @override
   void initState() {
@@ -76,44 +76,138 @@ class _TelaPrincipalEstado extends State<TelaPrincipal> {
       TelaFeedback(key: ValueKey('feedback$_rodada')),
       TelaContato(key: ValueKey('contato$_rodada')),
     ];
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: _aba == 0 ? Colors.white : null,
-        title: _aba == 0
-            ? Image.asset('assets/logo_topo.png', height: 40, semanticLabel: 'Vocacional Hermanas Guanelianas')
-            : Text(tr(_titulos[_aba]), style: const TextStyle(fontSize: 20)),
-        actions: [
-          IconButton(tooltip: tr('Avisos'), icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaAvisos()))),
-          IconButton(tooltip: tr('Minha conta'), icon: const Icon(Icons.account_circle_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaConta()))),
-        ],
-      ),
-      body: Column(children: [
-        ValueListenableBuilder<int>(
-          valueListenable: Api.pendentes,
-          builder: (_, n, _) => n == 0
-              ? const SizedBox.shrink()
-              : MaterialBanner(
-                  backgroundColor: const Color(0xFFFFF7E0),
-                  content: Text(n == 1 ? tr('1 envio aguardando internet. Ele será enviado automaticamente.') : tr('{n} envios aguardando internet. Serão enviados automaticamente.', {'n': n})),
-                  leading: const Icon(Icons.cloud_upload_outlined, color: dourado),
-                  actions: [TextButton(onPressed: Api.sincronizar, child: Text(tr('Tentar agora')))],
-                ),
-        ),
-        Expanded(child: paginas[_aba]),
-      ]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _aba,
-        onDestinationSelected: irPara,
-        destinations: [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: tr('Início')),
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: tr('Liturgia')),
-          NavigationDestination(icon: Icon(Icons.self_improvement_outlined), selectedIcon: Icon(Icons.self_improvement), label: tr('Oração')),
-          NavigationDestination(icon: Icon(Icons.edit_note_outlined), selectedIcon: Icon(Icons.edit_note), label: tr('Feedback')),
-          NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum), label: tr('Contato')),
-        ],
+    final abas = [tr('Início'), tr('Liturgia'), tr('Oração'), tr('Feedback'), tr('Contato')];
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: Column(children: [
+          _Cabecalho(completo: _aba == 0),
+          Transform.translate(
+            offset: const Offset(0, -22),
+            child: _BarraAbas(abas: abas, atual: _aba, aoTocar: irPara),
+          ),
+          ValueListenableBuilder<int>(
+            valueListenable: Api.pendentes,
+            builder: (_, n, _) => n == 0
+                ? const SizedBox.shrink()
+                : MaterialBanner(
+                    backgroundColor: const Color(0xFFFFF7E0),
+                    content: Text(n == 1 ? tr('1 envio aguardando internet. Ele será enviado automaticamente.') : tr('{n} envios aguardando internet. Serão enviados automaticamente.', {'n': n})),
+                    leading: const Icon(Icons.cloud_upload_outlined, color: dourado),
+                    actions: [TextButton(onPressed: Api.sincronizar, child: Text(tr('Tentar agora')))],
+                  ),
+          ),
+          Expanded(child: Transform.translate(offset: const Offset(0, -14), child: paginas[_aba])),
+        ]),
       ),
     );
   }
+}
+
+class _Cabecalho extends StatelessWidget {
+  final bool completo;
+  const _Cabecalho({required this.completo});
+
+  @override
+  Widget build(BuildContext context) {
+    const icone = TextStyle(color: Colors.white);
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [azulEscuro, azul]),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 4, 34),
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            alignment: Alignment.topCenter,
+            child: Column(children: [
+              Row(children: [
+                Expanded(
+                  child: completo
+                      ? const SizedBox.shrink()
+                      : Align(alignment: Alignment.centerLeft, child: Image.asset('assets/logo_topo.png', height: 34, semanticLabel: 'Vocacional Hermanas Guanelianas')),
+                ),
+                IconButton(tooltip: tr('Avisos'), color: icone.color, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaAvisos()))),
+                IconButton(tooltip: tr('Minha conta'), color: icone.color, icon: const Icon(Icons.account_circle_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaConta()))),
+              ]),
+              if (completo)
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Column(children: [
+                    Image.asset('assets/logo_topo.png', height: 62, semanticLabel: 'Vocacional Hermanas Guanelianas'),
+                    const SizedBox(height: 14),
+                    const Text('Vocacional Hermanas Guanelianas', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    Text(fmtDataLonga(DateTime.now()), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+                  ]),
+                ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BarraAbas extends StatelessWidget {
+  final List<String> abas;
+  final int atual;
+  final void Function(int) aoTocar;
+  const _BarraAbas({required this.abas, required this.atual, required this.aoTocar});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: azulEscuro.withValues(alpha: 0.12), blurRadius: 14, offset: const Offset(0, 4))],
+      ),
+      child: Row(children: [
+        for (var i = 0; i < abas.length; i++)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Material(
+                color: i == atual ? azulEscuro : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => aoTocar(i),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(abas[i], maxLines: 1, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: i == atual ? Colors.white : const Color(0xFF6B7595))),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Separa a mensagem de boas-vindas da frase do dia que o servidor junta no fim (“frase”\n— autor).
+(String, String?, String?) separarFrase(String texto) {
+  final traco = texto.lastIndexOf('\n— ');
+  if (traco < 0 || traco == 0 || texto[traco - 1] != '”') return (texto, null, null);
+  final quebra = texto.lastIndexOf('\n\n“', traco);
+  final inicio = quebra >= 0 ? quebra + 2 : (texto.startsWith('“') ? 0 : -1);
+  if (inicio < 0) return (texto, null, null);
+  return (
+    quebra >= 0 ? texto.substring(0, quebra).trim() : '',
+    texto.substring(inicio + 1, traco - 1).trim(),
+    texto.substring(traco + 3).trim(),
+  );
 }
 
 class _Inicio extends StatelessWidget {
@@ -130,7 +224,8 @@ class _Inicio extends StatelessWidget {
         final saudacao = hora < 12 ? tr('Bom dia') : (hora < 18 ? tr('Boa tarde') : tr('Boa noite'));
         final novas = (d['novas_atividades'] ?? 0) as int;
         final mensagemEs = (d['mensagem_espiritual_es'] ?? '').toString();
-        final mensagem = emEspanhol && mensagemEs.isNotEmpty ? mensagemEs : tr((d['mensagem_espiritual'] ?? '').toString());
+        final completa = emEspanhol && mensagemEs.isNotEmpty ? mensagemEs : tr((d['mensagem_espiritual'] ?? '').toString());
+        final (mensagem, frase, autor) = separarFrase(completa);
         final modulos = [
           (Icons.menu_book, tr('Liturgia diária'), tr('Leituras e Evangelho do dia'), () => irPara(1)),
           (Icons.self_improvement, tr('Minha Oração'), tr('Orações e materiais para você'), () => irPara(2)),
@@ -139,28 +234,40 @@ class _Inicio extends StatelessWidget {
           (Icons.edit_note, tr('Meu Feedback'), tr('O que você partilhou'), () => irPara(3)),
           (Icons.forum, tr('Contato'), tr('Fale com a equipe vocacional'), () => irPara(4)),
         ];
-        return ListView(padding: const EdgeInsets.all(16), children: [
+        return ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 24), children: [
           Container(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              gradient: const LinearGradient(colors: [azul, azulEscuro]),
-            ),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFD6E0EE))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('$saudacao, $primeiro!', style: const TextStyle(color: dourado, fontSize: 22, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 6),
-              Text(fmtDataLonga(DateTime.now()), style: const TextStyle(color: Colors.white70)),
+              Text('$saudacao, $primeiro!', style: const TextStyle(color: azulEscuro, fontSize: 22, fontWeight: FontWeight.w800)),
               if (mensagem.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Icon(Icons.format_quote, color: dourado),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(mensagem, style: const TextStyle(color: Colors.white, fontSize: 16, fontStyle: FontStyle.italic, height: 1.35))),
-                ]),
+                const SizedBox(height: 10),
+                Text(mensagem, style: const TextStyle(color: Color(0xFF3A4566), fontSize: 16, height: 1.4)),
               ],
             ]),
           ),
-          if (d['encontro_aberto'] is Map)
+          if (frase != null && frase.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF8E1), Color(0xFFFFFDF6)]),
+                border: Border.all(color: dourado.withValues(alpha: 0.6)),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tr('Frase do dia'), style: const TextStyle(color: azulEscuro, fontSize: 20, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 12),
+                Text('“$frase”', style: const TextStyle(color: Color(0xFF2B3350), fontSize: 17, fontStyle: FontStyle.italic, height: 1.45)),
+                if (autor != null && autor.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(autor, style: const TextStyle(color: douradoTexto, fontSize: 15, fontWeight: FontWeight.w700)),
+                ],
+              ]),
+            ),
+          ],
+          if (d['encontro_aberto'] is Map) ...[
+            const SizedBox(height: 10),
             Card(
               color: dourado,
               child: ListTile(
@@ -170,7 +277,9 @@ class _Inicio extends StatelessWidget {
                 trailing: FilledButton(onPressed: () => entrarNoEncontro(context, d['encontro_aberto']['id'] as int), child: Text(tr('Entrar'))),
               ),
             ),
-          if (novas > 0)
+          ],
+          if (novas > 0) ...[
+            const SizedBox(height: 10),
             Card(
               color: const Color(0xFFFFF7E0),
               child: ListTile(
@@ -180,18 +289,29 @@ class _Inicio extends StatelessWidget {
                 onTap: () => irPara(2),
               ),
             ),
-          const SizedBox(height: 6),
-          for (final m in modulos)
-            Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                leading: CircleAvatar(backgroundColor: dourado, child: Icon(m.$1, color: azulEscuro)),
-                title: Text(m.$2, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(m.$3),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: m.$4,
+          ],
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFD6E0EE))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(tr('Acesse'), style: const TextStyle(color: azulEscuro, fontSize: 20, fontWeight: FontWeight.w800)),
               ),
-            ),
+              const SizedBox(height: 6),
+              for (final m in modulos)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  leading: CircleAvatar(backgroundColor: dourado, child: Icon(m.$1, color: azulEscuro)),
+                  title: Text(m.$2, style: const TextStyle(fontWeight: FontWeight.w700, color: azulEscuro)),
+                  subtitle: Text(m.$3),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: m.$4,
+                ),
+            ]),
+          ),
         ]);
       },
     );
