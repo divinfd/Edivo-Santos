@@ -8,7 +8,7 @@ import { jovensVisiveis, gruposVisiveis, exigeJovemVisivel, exigeAtividadePainel
 import { notificar, fcmConfigurado } from './fcm.mjs';
 import { obterLiturgia, buscarFonte, dataValida, hojeBrasil, tempoLiturgico } from './liturgia.mjs';
 import { emailConfigurado } from './email.mjs';
-import { fraseDoDia } from './frases.mjs';
+import { fraseDoDia, garantirColunaDia } from './frases.mjs';
 
 export const TAMANHO_PARTE = 3 * 1024 * 1024;
 const MAX_PDF = 40 * 1024 * 1024;
@@ -705,25 +705,33 @@ export default function (r) {
   // ---------- FRASES DE SÃO LUÍS GUANELLA ----------
   r('GET', '/painel/frases', async ({ req }) => {
     await admin(req);
-    return json({ lista: await q('SELECT * FROM frases ORDER BY id'), hoje: await fraseDoDia() });
+    await garantirColunaDia();
+    return json({ lista: await q('SELECT * FROM frases ORDER BY dia NULLS LAST, id'), hoje: await fraseDoDia() });
   });
 
   function dadosFrase(body) {
     const pt = texto(body.texto_pt, 1000), es = texto(body.texto_es, 1000);
     if (!pt && !es) falha(400, 'Escreva a frase em português ou em espanhol.');
-    return [pt, es, texto(body.fonte, 300), body.ativa !== false];
+    const dia = texto(body.dia, 5) || null;
+    if (dia) {
+      const [m, d] = dia.split('-').map(Number);
+      if (!/^\d{2}-\d{2}$/.test(dia) || m < 1 || m > 12 || d < 1 || d > [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]) falha(400, 'Dia inválido. Use o formato dia/mês, por exemplo 25/12.');
+    }
+    return [pt, es, texto(body.fonte, 300), body.ativa !== false, dia];
   }
 
   r('POST', '/painel/frases', async ({ req, body, ip }) => {
     const u = await admin(req);
-    const f = await q1('INSERT INTO frases (texto_pt, texto_es, fonte, ativa) VALUES ($1,$2,$3,$4) RETURNING *', dadosFrase(body));
+    await garantirColunaDia();
+    const f = await q1('INSERT INTO frases (texto_pt, texto_es, fonte, ativa, dia) VALUES ($1,$2,$3,$4,$5) RETURNING *', dadosFrase(body));
     await auditar(u, 'frase_criada', { frase: f.id }, ip);
     return json(f, 201);
   });
 
   r('PUT', '/painel/frases/:id', async ({ req, params, body, ip }) => {
     const u = await admin(req);
-    const f = await q1('UPDATE frases SET texto_pt=$1, texto_es=$2, fonte=$3, ativa=$4 WHERE id=$5 RETURNING *', [...dadosFrase(body), Number(params.id) || 0]);
+    await garantirColunaDia();
+    const f = await q1('UPDATE frases SET texto_pt=$1, texto_es=$2, fonte=$3, ativa=$4, dia=$5 WHERE id=$6 RETURNING *', [...dadosFrase(body), Number(params.id) || 0]);
     if (!f) falha(404, 'Frase não encontrada.');
     await auditar(u, 'frase_editada', { frase: f.id }, ip);
     return json(f);

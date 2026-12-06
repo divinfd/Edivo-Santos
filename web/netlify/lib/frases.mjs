@@ -1,13 +1,33 @@
 import { q } from './core.mjs';
 import { traduzir } from './traducao.mjs';
 
-/** Frase de São Luís Guanella do dia (gira a lista de frases ativas, uma por dia, no horário de Brasília). */
+let colunaDia;
+export function garantirColunaDia() {
+  colunaDia ||= q('ALTER TABLE frases ADD COLUMN IF NOT EXISTS dia TEXT')
+    .catch((e) => { colunaDia = null; throw e; });
+  return colunaDia;
+}
+
+/**
+ * Frase de São Luís Guanella do dia (horário de Brasília): usa a frase marcada para a data (MM-DD);
+ * se não houver, gira as frases sem data (ou todas, se todas tiverem data).
+ */
 export async function fraseDoDia() {
-  const lista = await q("SELECT texto_pt, texto_es FROM frases WHERE ativa AND (texto_pt <> '' OR texto_es <> '') ORDER BY id");
-  if (!lista.length) return null;
+  await garantirColunaDia();
   const hoje = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
-  const dia = Math.floor(Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) / 86400000);
-  const f = lista[dia % lista.length];
+  const mmdd = `${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+  const lista = await q(
+    `SELECT texto_pt, texto_es, dia FROM frases WHERE ativa AND (texto_pt <> '' OR texto_es <> '')
+     ORDER BY (dia = $1) DESC NULLS LAST, (dia IS NULL) DESC, id`,
+    [mmdd],
+  );
+  if (!lista.length) return null;
+  let f = lista[0];
+  if (f.dia !== mmdd) {
+    const semData = lista.filter((l) => !l.dia);
+    const giro = semData.length ? semData : lista;
+    f = giro[Math.floor(Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) / 86400000) % giro.length];
+  }
   return { pt: f.texto_pt || f.texto_es, es: f.texto_es || f.texto_pt, texto_pt: f.texto_pt, texto_es: f.texto_es };
 }
 

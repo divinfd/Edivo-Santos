@@ -227,6 +227,7 @@ CREATE TABLE IF NOT EXISTS frases (
   ativa BOOLEAN NOT NULL DEFAULT true,
   criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE frases ADD COLUMN IF NOT EXISTS dia TEXT; -- MM-DD: frase fixa daquele dia do ano
 
 CREATE TABLE IF NOT EXISTS liturgia_es (
   data DATE PRIMARY KEY,
