@@ -140,7 +140,7 @@ class _Cabecalho extends StatelessWidget {
                   child: Column(children: [
                     Image.asset('assets/logo_topo.png', height: 62, semanticLabel: 'Vocacional Hermanas Guanelianas'),
                     const SizedBox(height: 14),
-                    const Text('Vocacional Hermanas Guanelianas', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                    const Text('Congregación Hijas de Santa Maria de la Providencia', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800, height: 1.25)),
                     const SizedBox(height: 6),
                     Text(fmtDataLonga(DateTime.now()), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 14)),
                   ]),
