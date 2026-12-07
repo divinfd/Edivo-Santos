@@ -139,9 +139,9 @@ class _Cabecalho extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
                   child: Column(children: [
                     Row(mainAxisSize: MainAxisSize.min, children: [
-                      Image.asset('assets/brasao.png', height: 64, semanticLabel: 'Brasão'),
-                      const SizedBox(width: 12),
-                      const _Nome(tamanho: 22),
+                      Image.asset('assets/brasao.png', height: 100, semanticLabel: 'Brasão'),
+                      const SizedBox(width: 14),
+                      const _Nome(tamanho: 31),
                     ]),
                     const SizedBox(height: 16),
                     Text('${tr('“Permanecei perto de Maria e avançai com segurança.”')} (${tr('São Luís Guanella')})', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 17, fontStyle: FontStyle.italic, fontWeight: FontWeight.w600, height: 1.3)),
