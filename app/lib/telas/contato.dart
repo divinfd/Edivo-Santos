@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
@@ -78,7 +82,14 @@ class _TelaContatoEstado extends State<TelaContato> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${tr(tiposMensagem[m['tipo']] ?? 'Mensagem')} · ${fmtDataHora(m['criado_em'])}', style: const TextStyle(color: douradoTexto, fontWeight: FontWeight.w700, fontSize: 12)),
                     const SizedBox(height: 4),
-                    Text(m['texto'] ?? ''),
+                    if ((m['texto'] ?? '').toString().isNotEmpty) Text(m['texto']),
+                    if ((m['fotos'] ?? 0) is int && m['fotos'] > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Wrap(spacing: 8, runSpacing: 8, children: [
+                          for (var n = 0; n < m['fotos']; n++) _FotoEnviada('/app/mensagens/${m['id']}/fotos/$n'),
+                        ]),
+                      ),
                     const SizedBox(height: 8),
                     if (m['resposta'] != null)
                       Container(
@@ -111,15 +122,49 @@ class _NovaMensagemEstado extends State<_NovaMensagem> {
   String _tipo = 'duvida';
   final _texto = TextEditingController();
   final _uuid = const Uuid().v4();
+  final _fotos = <Uint8List>[];
+  final _chaves = <Uint8List, String>{};
   bool _ocupado = false;
+
+  Future<void> _escolher(ImageSource origem) async {
+    if (_fotos.length >= 3) return aviso(context, tr('Você pode enviar até 3 fotos.'));
+    if (origem == ImageSource.camera && !(await Permission.camera.request()).isGranted) {
+      if (mounted) aviso(context, tr('Permita o uso da câmera nas configurações do celular.'), erro: true);
+      return;
+    }
+    try {
+      final seletor = ImagePicker();
+      final escolhidas = origem == ImageSource.camera
+          ? [?await seletor.pickImage(source: origem, maxWidth: 1600, maxHeight: 1600, imageQuality: 80)]
+          : await seletor.pickMultiImage(maxWidth: 1600, maxHeight: 1600, imageQuality: 80, limit: 3 - _fotos.length);
+      for (final f in escolhidas.take(3 - _fotos.length)) {
+        final b = await f.readAsBytes();
+        if (mounted) setState(() => _fotos.add(b));
+      }
+    } catch (_) {
+      if (mounted) aviso(context, tr('Não foi possível abrir a foto.'), erro: true);
+    }
+  }
 
   Future<void> _enviar() async {
     setState(() => _ocupado = true);
     try {
-      final ok = await Api.enviarOuGuardar('/app/mensagens', {'tipo': _tipo, 'texto': _texto.text.trim(), 'client_uuid': _uuid});
-      if (!mounted) return;
-      aviso(context, ok ? tr('Mensagem enviada! A equipe responderá em breve.') : tr('Sem internet: sua mensagem será enviada assim que a conexão voltar.'));
+      final corpo = {'tipo': _tipo, 'texto': _texto.text.trim(), 'client_uuid': _uuid};
+      if (_fotos.isEmpty) {
+        final ok = await Api.enviarOuGuardar('/app/mensagens', corpo);
+        if (!mounted) return;
+        aviso(context, ok ? tr('Mensagem enviada! A equipe responderá em breve.') : tr('Sem internet: sua mensagem será enviada assim que a conexão voltar.'));
+      } else {
+        for (final f in _fotos) {
+          _chaves[f] ??= (await Api.enviarFoto('/app/mensagens/fotos', f))['key'];
+        }
+        await Api.post('/app/mensagens', {...corpo, 'fotos': [for (final f in _fotos) _chaves[f]]});
+        if (!mounted) return;
+        aviso(context, tr('Mensagem enviada! A equipe responderá em breve.'));
+      }
       Navigator.pop(context, true);
+    } on ErroApi catch (e) {
+      if (mounted) aviso(context, e.semRede && _fotos.isNotEmpty ? tr('Para enviar fotos é preciso estar conectado à internet.') : '$e', erro: true);
     } catch (e) {
       if (mounted) aviso(context, '$e', erro: true);
     } finally {
@@ -142,7 +187,73 @@ class _NovaMensagemEstado extends State<_NovaMensagem> {
           const SizedBox(height: 12),
           TextField(controller: _texto, minLines: 4, maxLines: 8, decoration: InputDecoration(labelText: tr('Sua mensagem'))),
           const SizedBox(height: 12),
+          if (_fotos.isNotEmpty) ...[
+            SizedBox(
+              height: 84,
+              child: ListView(scrollDirection: Axis.horizontal, children: [
+                for (final f in _fotos)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Stack(children: [
+                      ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(f, width: 84, height: 84, fit: BoxFit.cover)),
+                      Positioned(
+                        top: 2,
+                        right: 2,
+                        child: InkWell(
+                          onTap: _ocupado ? null : () => setState(() => _fotos.remove(f)),
+                          child: CircleAvatar(radius: 13, backgroundColor: Colors.black54, child: Icon(Icons.close, size: 16, color: Colors.white, semanticLabel: tr('Remover foto'))),
+                        ),
+                      ),
+                    ]),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (_fotos.length < 3)
+            Row(children: [
+              Expanded(child: OutlinedButton.icon(onPressed: _ocupado ? null : () => _escolher(ImageSource.gallery), icon: const Icon(Icons.photo_library), label: Text(tr('Galeria')))),
+              const SizedBox(width: 8),
+              Expanded(child: OutlinedButton.icon(onPressed: _ocupado ? null : () => _escolher(ImageSource.camera), icon: const Icon(Icons.photo_camera), label: Text(tr('Câmera')))),
+            ]),
+          const SizedBox(height: 12),
           BotaoCarregando(ocupado: _ocupado, texto: tr('Enviar'), aoTocar: _enviar),
         ]),
+      );
+}
+
+class _FotoEnviada extends StatelessWidget {
+  final String caminho;
+  const _FotoEnviada(this.caminho);
+  static final _cache = <String, Future<Uint8List>>{};
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List>(
+        future: _cache.putIfAbsent(caminho, () => Api.bytes(caminho).catchError((_) {
+              _cache.remove(caminho);
+              return Uint8List(0);
+            })),
+        builder: (context, s) {
+          final b = s.data;
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 96,
+              height: 96,
+              child: b == null || b.isEmpty
+                  ? ColoredBox(color: Colors.black12, child: Icon(s.hasData ? Icons.broken_image : Icons.image, color: Colors.black38))
+                  : InkWell(
+                      onTap: () => showDialog(
+                        context: context,
+                        builder: (_) => Dialog(
+                          insetPadding: const EdgeInsets.all(12),
+                          child: InteractiveViewer(child: Image.memory(b)),
+                        ),
+                      ),
+                      child: Image.memory(b, fit: BoxFit.cover),
+                    ),
+            ),
+          );
+        },
       );
 }

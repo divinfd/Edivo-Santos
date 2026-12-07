@@ -129,6 +129,19 @@ class Api {
     return s == null ? null : jsonDecode(s);
   }
 
+  static Future<dynamic> enviarFoto(String caminho, Uint8List dados) async {
+    final http.Response r;
+    try {
+      r = await http
+          .post(Uri.parse(baseApi + caminho), headers: {..._cabecalhos, 'content-type': 'application/octet-stream'}, body: dados)
+          .timeout(const Duration(seconds: 90));
+    } on Exception {
+      throw ErroApi(tr('Sem conexão com a internet.'));
+    }
+    await _verificar(r);
+    return jsonDecode(utf8.decode(r.bodyBytes));
+  }
+
   static Future<Uint8List> bytes(String caminho) async {
     final r = await _enviar('GET', caminho, null);
     await _verificar(r);

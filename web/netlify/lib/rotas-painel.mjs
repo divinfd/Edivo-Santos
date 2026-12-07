@@ -9,6 +9,7 @@ import { notificar, fcmConfigurado } from './fcm.mjs';
 import { obterLiturgia, buscarFonte, dataValida, hojeBrasil, tempoLiturgico } from './liturgia.mjs';
 import { emailConfigurado } from './email.mjs';
 import { fraseDoDia, garantirColunaDia } from './frases.mjs';
+import { lerFoto, apagarFotos, apagarFotosDoUsuario } from './fotos.mjs';
 
 export const TAMANHO_PARTE = 3 * 1024 * 1024;
 const MAX_PDF = 40 * 1024 * 1024;
@@ -259,7 +260,7 @@ export default function (r) {
       'SELECT o.id, o.texto, o.criado_em, o.resposta_id, us.nome AS autor FROM observacoes o LEFT JOIN usuarios us ON us.id = o.autor_id WHERE o.jovem_id = $1 ORDER BY o.criado_em DESC',
       [params.id],
     );
-    j.mensagens = await q('SELECT id, tipo, texto, criado_em, resposta, respondida_em FROM mensagens WHERE usuario_id = $1 ORDER BY criado_em DESC', [params.id]);
+    j.mensagens = await q('SELECT id, tipo, texto, criado_em, resposta, respondida_em, jsonb_array_length(fotos) AS fotos FROM mensagens WHERE usuario_id = $1 ORDER BY criado_em DESC', [params.id]);
     await auditar(u, 'jovem_consultado', { jovem: Number(params.id) }, ip);
     return json(j);
   });
@@ -312,6 +313,7 @@ export default function (r) {
     await exigeJovemVisivel(u, params.id);
     const j = await q1('SELECT nome FROM usuarios WHERE id = $1', [params.id]);
     await q('DELETE FROM usuarios WHERE id = $1', [params.id]);
+    await apagarFotosDoUsuario(Number(params.id)).catch(() => {});
     await auditar(u, 'jovem_excluido', { jovem: Number(params.id), nome: j.nome }, ip);
     return json({ ok: true });
   });
@@ -907,12 +909,21 @@ export default function (r) {
 
   r('DELETE', '/painel/mensagens/:id', async ({ req, params, ip }) => {
     const u = await equipe(req);
-    const m = await q1('SELECT id, usuario_id FROM mensagens WHERE id = $1', [Number(params.id) || 0]);
+    const m = await q1('SELECT id, usuario_id, fotos FROM mensagens WHERE id = $1', [Number(params.id) || 0]);
     if (!m) falha(404, 'Mensagem não encontrada.');
     await exigeJovemVisivel(u, m.usuario_id);
     await q('DELETE FROM mensagens WHERE id = $1', [m.id]);
+    await apagarFotos(m.fotos);
     await auditar(u, 'mensagem_excluida', { mensagem: m.id, jovem: m.usuario_id }, ip);
     return json({ ok: true });
+  });
+
+  r('GET', '/painel/mensagens/:id/fotos/:n', async ({ req, params }) => {
+    const u = await equipe(req);
+    const m = await q1('SELECT usuario_id, fotos FROM mensagens WHERE id = $1', [Number(params.id) || 0]);
+    if (!m) falha(404, 'Mensagem não encontrada.');
+    await exigeJovemVisivel(u, m.usuario_id);
+    return lerFoto(m, params.n);
   });
 
   r('POST', '/painel/mensagens/:id/responder', async ({ req, params, body, ip }) => {

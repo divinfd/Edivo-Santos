@@ -151,7 +151,7 @@ class _TelaContaEstado extends State<TelaConta> {
           ]),
         ),
         const SizedBox(height: 16),
-        Text(tr('Vocacional Guanelianas · versão 1.1.9'), textAlign: TextAlign.center, style: TextStyle(color: Colors.black45)),
+        Text(tr('Vocacional Guanelianas · versão 1.2.0'), textAlign: TextAlign.center, style: TextStyle(color: Colors.black45)),
       ]),
     );
   }

@@ -6,6 +6,7 @@ import { SQL_ATIVIDADE_VISIVEL_JOVEM, exigeAtividadeVisivelJovem } from './escop
 import { obterLiturgiaIdioma, dataValida, hojeBrasil } from './liturgia.mjs';
 import { notificar } from './fcm.mjs';
 import { encontroAberto } from './encontros.mjs';
+import { guardarFoto, validarFotos, lerFoto } from './fotos.mjs';
 
 const CAMPOS_ATIVIDADE = `a.id, a.titulo, a.descricao, a.categoria, a.capa_key, a.prazo, a.publicar_em, a.permitir_download, a.permitir_offline, a.status,
   f.id AS arquivo_id, f.nome AS arquivo_nome, f.tamanho AS arquivo_tamanho, f.partes AS arquivo_partes,
@@ -191,20 +192,33 @@ export default function (r) {
 
   r('GET', '/app/mensagens', async ({ req }) => {
     const u = await autenticar(req);
-    return json(await q('SELECT id, tipo, texto, criado_em, resposta, respondida_em FROM mensagens WHERE usuario_id = $1 ORDER BY criado_em DESC', [u.id]));
+    return json(await q('SELECT id, tipo, texto, criado_em, resposta, respondida_em, jsonb_array_length(fotos) AS fotos FROM mensagens WHERE usuario_id = $1 ORDER BY criado_em DESC', [u.id]));
+  });
+
+  r('POST', '/app/mensagens/fotos', async ({ req }) => {
+    const u = await autenticar(req);
+    return json({ key: await guardarFoto(u.id, req) }, 201);
+  });
+
+  r('GET', '/app/mensagens/:id/fotos/:n', async ({ req, params }) => {
+    const u = await autenticar(req);
+    const m = await q1('SELECT fotos FROM mensagens WHERE id = $1 AND usuario_id = $2', [Number(params.id) || 0, u.id]);
+    if (!m) falha(404, 'Mensagem não encontrada.');
+    return lerFoto(m, params.n);
   });
 
   r('POST', '/app/mensagens', async ({ req, body }) => {
     const u = await autenticar(req);
     const tipo = ['duvida', 'orientacao', 'encontros', 'mensagem'].includes(body.tipo) ? body.tipo : 'mensagem';
     const t = texto(body.texto, 4000);
-    if (t.length < 2) falha(400, 'Escreva sua mensagem.');
     const uuid = texto(body.client_uuid, 80) || null;
     if (uuid) {
-      const ja = await q1('SELECT id, tipo, texto, criado_em FROM mensagens WHERE usuario_id = $1 AND client_uuid = $2', [u.id, uuid]);
+      const ja = await q1('SELECT id, tipo, texto, criado_em, jsonb_array_length(fotos) AS fotos FROM mensagens WHERE usuario_id = $1 AND client_uuid = $2', [u.id, uuid]);
       if (ja) return json(ja);
     }
-    const m = await q1('INSERT INTO mensagens (usuario_id, tipo, texto, client_uuid) VALUES ($1,$2,$3,$4) RETURNING id, tipo, texto, criado_em', [u.id, tipo, t, uuid]);
+    const fotos = await validarFotos(u.id, body.fotos);
+    if (t.length < 2 && !fotos.length) falha(400, 'Escreva sua mensagem.');
+    const m = await q1('INSERT INTO mensagens (usuario_id, tipo, texto, client_uuid, fotos) VALUES ($1,$2,$3,$4,$5) RETURNING id, tipo, texto, criado_em, jsonb_array_length(fotos) AS fotos', [u.id, tipo, t, uuid, JSON.stringify(fotos)]);
     return json(m, 201);
   });
 

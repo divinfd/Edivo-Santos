@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { api, fmtData, fmtDataHora, TIPOS_MENSAGEM } from '../api.js';
 import { useCarregar, useSessao, Modal } from '../App.jsx';
+import { FotosMensagem } from './Mensagens.jsx';
 
 const STATUS = { ativo: ['Ativo', 'verde'], pendente: ['Aguardando aprovação', 'ouro'], inativo: ['Inativo', 'cinza'] };
 const idade = (d) => {
@@ -170,7 +171,7 @@ export function JovemDetalhe() {
       </div>
       {j.mensagens.length > 0 && (<>
         <h2>Mensagens enviadas pelo jovem</h2>
-        {j.mensagens.map((m) => <div key={m.id} className="cartao"><span className="tag">{TIPOS_MENSAGEM[m.tipo] || m.tipo}</span> <span className="mudo">{fmtDataHora(m.criado_em)}</span><p className="pre">{m.texto}</p>{m.resposta ? <div className="ok pre">Resposta: {m.resposta}</div> : <Link to="/painel/mensagens">Responder</Link>}</div>)}
+        {j.mensagens.map((m) => <div key={m.id} className="cartao"><span className="tag">{TIPOS_MENSAGEM[m.tipo] || m.tipo}</span> <span className="mudo">{fmtDataHora(m.criado_em)}</span>{m.texto && <p className="pre">{m.texto}</p>}<FotosMensagem id={m.id} total={m.fotos || 0} />{m.resposta ? <div className="ok pre">Resposta: {m.resposta}</div> : <Link to="/painel/mensagens">Responder</Link>}</div>)}
       </>)}
       {editar && <FormJovem inicial={{ ...vazio, ...j, consentimento_confirmado: !!j.consentimento_confirmado_em, grupos: j.grupos.map((g) => g.id) }} grupos={grupos || []} fechar={() => setEditar(false)} salvo={() => { setEditar(false); recarregar(); }} />}
     </>
