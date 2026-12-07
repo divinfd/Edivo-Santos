@@ -7,7 +7,7 @@ export async function enviarEmail(para, assunto, html) {
       method: 'POST',
       headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({
-        sender: { email: process.env.EMAIL_REMETENTE, name: process.env.EMAIL_NOME || 'Vocacional Hermanas Guanelianas' },
+        sender: { email: process.env.EMAIL_REMETENTE, name: process.env.EMAIL_NOME || 'Vocacional Guanelianas' },
         to: [{ email: para }],
         subject: assunto,
         htmlContent: html,

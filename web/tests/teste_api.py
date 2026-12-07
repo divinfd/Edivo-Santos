@@ -120,7 +120,7 @@ s, r = req('GET', '/app/mensagens', tok=TA); ok(s == 200 and any(x['id'] == m['i
 s, r = req('GET', '/app/avisos', tok=TA); ok(s == 200 and any(x.get('atividade_id') == at['id'] for x in r), 'aviso de nova oração registrado', r[:2] if isinstance(r, list) else r)
 s, r = req('GET', '/app/liturgia?data=2026-12-25', tok=TA); ok(s == 200 and r.get('evangelho'), 'liturgia 25/12/2026', r)
 s, r = req('GET', '/app/familia', tok=TA); ok(s == 200 and len(r) == 4 and all(x['itens'] for x in r), 'Família Guanelliana com 4 seções')
-s, r = req('GET', '/app/inicio', tok=TA); ok(s == 200 and r['nome_app'] == 'Vocacional Hermanas Guanelianas', 'tela inicial', r)
+s, r = req('GET', '/app/inicio', tok=TA); ok(s == 200 and r['nome_app'] == 'Vocacional Guanelianas', 'tela inicial', r)
 s, r = req('POST', '/auth/esqueci', {'email': f'jb-{sfx}@exemplo.test'}); ok(s == 200, 'pedido de recuperação de senha', r)
 s, r = req('GET', '/painel/recuperacoes', tok=A); ok(s == 200 and any(x['usuario_id'] == jb['id'] for x in r), 'pedido aparece no painel')
 s, r = req('POST', f"/painel/jovens/{jb['id']}/senha", {}, A); nova = r['senha_temporaria']

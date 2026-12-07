@@ -1,4 +1,4 @@
-# Manual do painel — Vocacional Hermanas Guanelianas
+# Manual do painel — Vocacional Guanelianas
 
 Endereço: https://vocacional-guanelianas.netlify.app/painel
 

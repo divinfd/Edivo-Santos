@@ -27,7 +27,7 @@ class AppVocacional extends StatelessWidget {
         valueListenable: idioma,
         builder: (_, lang, _) => MaterialApp(
         key: ValueKey(lang),
-        title: 'Vocacional Hermanas Guanelianas',
+        title: 'Vocacional Guanelianas',
         debugShowCheckedModeBanner: false,
         navigatorKey: navKey,
         theme: tema(),

@@ -1,7 +1,7 @@
 # Publicação na Google Play
 
 1. Criar a conta de desenvolvedor em https://play.google.com/console (taxa única de US$ 25). Para organizações, a Google pede dados da entidade (D-U-N-S).
-2. **Criar app** → nome: *Vocacional Hermanas Guanelianas*, idioma Português (Brasil), tipo App, gratuito.
+2. **Criar app** → nome: *Vocacional Guanelianas*, idioma Português (Brasil), tipo App, gratuito.
 3. **Assinatura**: usar o "Play App Signing" (padrão) e enviar o arquivo `app-release.aab`, que já está assinado com a chave de upload (`vocacional.jks`). Guarde a chave e as senhas: todas as atualizações precisam dela.
 4. **Ficha da loja**: descrição curta e completa, ícone 512×512, gráfico de destaque 1024×500, ao menos 2 capturas de tela do celular.
 5. **Política de privacidade**: https://vocacional-guanelianas.netlify.app/privacidade.html (revisar o texto antes).

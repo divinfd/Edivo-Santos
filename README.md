@@ -1,4 +1,4 @@
-# Vocacional Hermanas Guanelianas
+# Vocacional Guanelianas
 
 Plataforma de acompanhamento vocacional inspirada no carisma de São Luís Guanella:
 aplicativo Android para os jovens + painel web para a equipe vocacional, com servidor e banco de dados próprios.

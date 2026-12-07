@@ -178,7 +178,7 @@ export function garantirConteudoEs() {
   return colunasConteudoEs;
 }
 
-export const NOME_APP = 'Vocacional Hermanas Guanelianas';
+export const NOME_APP = 'Vocacional Guanelianas';
 
 export const CONFIG_PADRAO = {
   nome_app: NOME_APP,

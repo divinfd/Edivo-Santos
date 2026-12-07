@@ -64,7 +64,7 @@ export default function Respostas() {
     await import('jspdf-autotable');
     const doc = new jsPDF({ orientation: 'landscape' });
     doc.setFontSize(14);
-    doc.text('Vocacional Hermanas Guanelianas - Relatório de feedback', 14, 14);
+    doc.text('Vocacional Guanelianas - Relatório de feedback', 14, 14);
     doc.setFontSize(9);
     doc.text(`Gerado em ${fmtDataHora(new Date())} · ${lista.length} resposta(s) · documento confidencial`, 14, 20);
     const corpo = [];

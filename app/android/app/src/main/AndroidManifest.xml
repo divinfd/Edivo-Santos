@@ -7,7 +7,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application
-        android:label="Vocacional Hermanas Guanelianas"
+        android:label="Vocacional Guanelianas"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

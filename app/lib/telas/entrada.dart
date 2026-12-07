@@ -39,7 +39,7 @@ class _Cabecalho extends StatelessWidget {
   Widget build(BuildContext context) => Column(children: [
         ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.asset('assets/icone.png', width: 84, height: 84)),
         const SizedBox(height: 12),
-        const Text('Vocacional Hermanas Guanelianas', textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: azulEscuro)),
+        const Text('Vocacional Guanelianas', textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: azulEscuro)),
         const SizedBox(height: 4),
         Text(subtitulo, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
         const SizedBox(height: 18),
