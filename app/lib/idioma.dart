@@ -102,7 +102,7 @@ const _es = <String, String>{
   'Excluir': 'Eliminar',
   'Pedido registrado.': 'Solicitud registrada.',
   'OK': 'OK',
-  'Vocacional Hermanas Guanelianas · versão 1.1.3': 'Vocacional Hermanas Guanelianas · versión 1.1.3',
+  'Vocacional Hermanas Guanelianas · versão 1.1.4': 'Vocacional Hermanas Guanelianas · versión 1.1.4',
   // contato
   'Dúvida': 'Duda',
   'Orientação vocacional': 'Orientación vocacional',
@@ -186,6 +186,7 @@ const _es = <String, String>{
   'Bom dia': 'Buenos días',
   'Frase do dia': 'Frase del día',
   'Acesse': 'Accede',
+  '“Permanecei perto de Maria e avançai com segurança.”': '“Permaneced cerca de María y avanzad con seguridad.”',
   'Boa tarde': 'Buenas tardes',
   'Boa noite': 'Buenas noches',
   'Leituras e Evangelho do dia': 'Lecturas y Evangelio del día',

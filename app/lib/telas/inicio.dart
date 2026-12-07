@@ -124,25 +124,28 @@ class _Cabecalho extends StatelessWidget {
           child: AnimatedSize(
             duration: const Duration(milliseconds: 200),
             alignment: Alignment.topCenter,
-            child: Column(children: [
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
+                Image.asset('assets/brasao.png', height: completo ? 64 : 38, semanticLabel: 'Brasão'),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: completo
-                      ? const SizedBox.shrink()
-                      : Align(alignment: Alignment.centerLeft, child: Image.asset('assets/logo_topo.png', height: 34, semanticLabel: 'Vocacional Hermanas Guanelianas')),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text('Vocacional', style: TextStyle(color: Colors.white, fontSize: completo ? 22 : 15, fontWeight: FontWeight.w800, height: 1.1)),
+                    Text('Guanelianas', style: TextStyle(color: dourado, fontSize: completo ? 22 : 15, fontWeight: FontWeight.w800, height: 1.1)),
+                  ]),
                 ),
                 IconButton(tooltip: tr('Avisos'), color: icone.color, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaAvisos()))),
                 IconButton(tooltip: tr('Minha conta'), color: icone.color, icon: const Icon(Icons.account_circle_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaConta()))),
               ]),
               if (completo)
                 Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Column(children: [
-                    Image.asset('assets/logo_topo.png', height: 62, semanticLabel: 'Vocacional Hermanas Guanelianas'),
-                    const SizedBox(height: 14),
-                    const Text('Congregación Hijas de Santa Maria de la Providencia', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800, height: 1.25)),
-                    const SizedBox(height: 6),
-                    Text(fmtDataLonga(DateTime.now()), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+                  padding: const EdgeInsets.fromLTRB(4, 16, 16, 0),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(tr('“Permanecei perto de Maria e avançai com segurança.”'), style: const TextStyle(color: Colors.white, fontSize: 17, fontStyle: FontStyle.italic, fontWeight: FontWeight.w600, height: 1.3)),
+                    const SizedBox(height: 4),
+                    Text(tr('São Luís Guanella'), style: const TextStyle(color: dourado, fontSize: 14, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 10),
+                    Text(fmtDataLonga(DateTime.now()), style: const TextStyle(color: Colors.white70, fontSize: 14)),
                   ]),
                 ),
             ]),
