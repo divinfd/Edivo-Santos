@@ -1,19 +1,29 @@
 import { q, q1, falha } from './core.mjs';
 
+/**
+ * Cada grupo só é visto por quem o criou, por quem entrou nele com a senha e pelos responsáveis
+ * colocados nele. Administradores também veem os jovens que ainda não estão em nenhum grupo,
+ * para poderem aprovar o cadastro e colocá-los no grupo.
+ */
 export async function jovensVisiveis(u) {
-  if (u.papel === 'admin') return null;
   const r = await q(
     `SELECT DISTINCT gm.usuario_id AS id FROM grupo_membros gm
-       JOIN grupo_responsaveis gr ON gr.grupo_id = gm.grupo_id WHERE gr.usuario_id = $1`,
-    [u.id],
+       JOIN grupo_responsaveis gr ON gr.grupo_id = gm.grupo_id WHERE gr.usuario_id = $1
+     UNION
+     SELECT u.id FROM usuarios u WHERE $2 AND u.papel = 'jovem'
+        AND NOT EXISTS (SELECT 1 FROM grupo_membros gm WHERE gm.usuario_id = u.id)`,
+    [u.id, u.papel === 'admin'],
   );
   return r.map((x) => x.id);
 }
 
 export async function gruposVisiveis(u) {
-  if (u.papel === 'admin') return null;
   const r = await q('SELECT grupo_id AS id FROM grupo_responsaveis WHERE usuario_id = $1', [u.id]);
   return r.map((x) => x.id);
+}
+
+export async function exigeGrupoVisivel(u, id) {
+  if (!(await gruposVisiveis(u)).includes(Number(id))) falha(404, 'Grupo não encontrado.');
 }
 
 export async function exigeJovemVisivel(u, id) {
@@ -41,14 +51,11 @@ export async function exigeAtividadeVisivelJovem(u, id) {
 export async function exigeAtividadePainel(u, id, edicao = false) {
   const a = await q1('SELECT * FROM atividades WHERE id = $1', [id]);
   if (!a) falha(404, 'Atividade não encontrada.');
-  if (u.papel === 'admin') return a;
-  if (edicao) {
-    if (a.criado_por !== u.id) falha(403, 'Somente quem criou esta atividade (ou um administrador) pode alterá-la.');
-    return a;
-  }
+  if (a.criado_por === u.id) return a;
   const g = await gruposVisiveis(u);
-  const ok = a.para_todos || a.criado_por === u.id || (await q1('SELECT 1 FROM atividade_grupos WHERE atividade_id = $1 AND grupo_id = ANY($2::int[])', [id, g]));
-  if (!ok) falha(404, 'Atividade não encontrada.');
+  const doGrupo = await q1('SELECT 1 FROM atividade_grupos WHERE atividade_id = $1 AND grupo_id = ANY($2::int[])', [id, g]);
+  if (!doGrupo && !(a.para_todos && !edicao)) falha(404, 'Atividade não encontrada.');
+  if (edicao && u.papel !== 'admin') falha(403, 'Somente quem criou esta atividade (ou um administrador do grupo) pode alterá-la.');
   return a;
 }
 

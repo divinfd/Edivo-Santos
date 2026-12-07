@@ -123,7 +123,7 @@ async function exigeEncontroPainel(u, id) {
   await garantirTabela();
   const e = await q1('SELECT * FROM encontros WHERE id = $1', [Number(id) || 0]);
   if (!e) falha(404, 'Encontro não encontrado.');
-  if (u.papel === 'admin' || e.criado_por === u.id) return e;
+  if (e.criado_por === u.id) return e;
   const meus = await gruposVisiveis(u);
   if (e.para_todos || e.grupos.some((g) => meus.includes(g))) return e;
   falha(404, 'Encontro não encontrado.');
@@ -136,16 +136,11 @@ async function dadosEncontro(u, body) {
   if (isNaN(inicio)) falha(400, 'Informe o dia e a hora do encontro.');
   const duracao = Math.round(Number(body.duracao_min) || 60);
   if (duracao < 15 || duracao > 240) falha(400, 'A duração deve ser entre 15 minutos e 4 horas.');
-  let paraTodos = body.para_todos === true;
-  let grupos = Array.isArray(body.grupos) ? [...new Set(body.grupos.map(Number).filter((n) => Number.isInteger(n) && n > 0))] : [];
-  if (u.papel !== 'admin') {
-    const meus = await gruposVisiveis(u);
-    paraTodos = false;
-    grupos = grupos.filter((g) => meus.includes(g));
-    if (!grupos.length) falha(400, 'Escolha pelo menos um dos seus grupos.');
-  } else if (paraTodos) grupos = [];
-  else if (!grupos.length) falha(400, 'Escolha "Todos os jovens" ou pelo menos um grupo.');
-  return { titulo, descricao: texto(body.descricao, 1000), inicio, duracao_min: duracao, para_todos: paraTodos, grupos };
+  const meus = await gruposVisiveis(u);
+  const escolhidos = Array.isArray(body.grupos) ? [...new Set(body.grupos.map(Number).filter((n) => Number.isInteger(n) && n > 0))] : [];
+  const grupos = body.para_todos === true ? meus : escolhidos.filter((g) => meus.includes(g));
+  if (!grupos.length) falha(400, meus.length ? 'Escolha pelo menos um dos seus grupos.' : 'Crie um grupo ou entre em um grupo antes de marcar um encontro.');
+  return { titulo, descricao: texto(body.descricao, 1000), inicio, duracao_min: duracao, para_todos: false, grupos };
 }
 
 function fmtHora(d, idioma) {

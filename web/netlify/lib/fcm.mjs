@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { q } from './core.mjs';
-import { traduzirVarios } from './traducao.mjs';
+import { traduzirVarios, SQL_IDIOMA_GRUPO } from './traducao.mjs';
 
 let cache = { token: null, exp: 0 };
 
@@ -89,7 +89,7 @@ export async function tokensDestino({ paraTodos, grupos = [], usuarios = [] }) {
 
 async function separarPorIdioma(tokens) {
   if (!tokens.length) return { es: [], pt: [] };
-  const linhas = await q('SELECT token, idioma FROM dispositivos WHERE token = ANY($1::text[])', [tokens]);
+  const linhas = await q(`SELECT d.token, COALESCE(${SQL_IDIOMA_GRUPO('d.usuario_id')}, d.idioma) AS idioma FROM dispositivos d WHERE d.token = ANY($1::text[])`, [tokens]);
   const pt = new Set(linhas.filter((l) => l.idioma === 'pt').map((l) => l.token));
   return { es: tokens.filter((t) => !pt.has(t)), pt: tokens.filter((t) => pt.has(t)) };
 }

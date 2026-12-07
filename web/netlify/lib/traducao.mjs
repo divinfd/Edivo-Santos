@@ -32,8 +32,16 @@ export function idiomaPedido(req, url) {
   return v === 'pt' || v === 'es' ? v : null;
 }
 
-/** Idioma escolhido no app: cabeçalho/parâmetro do app novo ou o último aparelho registrado (app já instalado). */
+export const SQL_IDIOMA_GRUPO = (col) => `(SELECT g.idioma FROM grupo_membros gm JOIN grupos g ON g.id = gm.grupo_id
+  WHERE gm.usuario_id = ${col} AND g.idioma IS NOT NULL ORDER BY g.id LIMIT 1)`;
+
+/**
+ * Idioma dos conteúdos para o jovem: o idioma do grupo dele, quando o grupo tem um;
+ * senão o escolhido no app (cabeçalho/parâmetro do app novo ou o último aparelho registrado).
+ */
 export async function idiomaDoUsuario(req, url, u) {
+  const g = await q1(`SELECT ${SQL_IDIOMA_GRUPO('$1')} AS idioma`, [u.id]);
+  if (g?.idioma) return g.idioma;
   const v = idiomaPedido(req, url);
   if (v) return v;
   const d = await q1('SELECT idioma FROM dispositivos WHERE usuario_id = $1 ORDER BY atualizado_em DESC LIMIT 1', [u.id]);

@@ -3,7 +3,7 @@
 Endereço: https://vocacional-guanelianas.netlify.app/painel
 
 ## Perfis de acesso
-- **Administrador**: acesso completo (equipe, configurações, todos os jovens e grupos, registros de acesso).
+- **Administrador**: cria grupos, cadastra a equipe e mexe nas configurações. Vê somente os jovens dos grupos que criou ou em que entrou com a senha, e os jovens que ainda não estão em nenhum grupo (para aprovar o cadastro).
 - **Responsável vocacional**: vê e acompanha somente os jovens dos grupos sob sua responsabilidade.
 - **Jovem**: usa apenas o aplicativo e vê só os próprios dados.
 
@@ -14,7 +14,7 @@ O servidor confere essas permissões em cada pedido; não depende só do que apa
 |---|---|
 | **Visão geral** | Números do acompanhamento, últimas respostas, participação por período e pedidos de recuperação de senha (definir senha temporária). |
 | **Jovens** | Cadastrar, editar, aprovar cadastros feitos pelo app, desativar, ver o histórico individual. Menores: nome e contato do responsável legal. |
-| **Grupos** | Criar grupos, escolher responsáveis e jovens. |
+| **Grupos** | Criar grupos com nome, **idioma** (espanhol ou português) e **senha**, e escolher responsáveis e jovens. Quem cria o grupo já entra nele. Em **Outros grupos** aparecem só o nome e o idioma dos grupos de outros administradores; para ver os jovens de um deles, clique em **Entrar no grupo** e digite a senha. Depois de 5 senhas erradas, é preciso esperar 15 minutos. Os jovens do grupo recebem orações, avisos, notificações, encontros e a frase do dia no idioma do grupo, mesmo que o celular esteja no outro idioma. Os menus do app continuam no idioma do celular. |
 | **Orações e materiais** | Nova oração/atividade: título, descrição, categoria, PDF, capa, vídeo, para quem (todos ou grupos), permitir cópia offline/baixar, perguntas (texto longo, resposta curta, múltipla escolha, escala; obrigatória ou não). Salvar como rascunho, **Publicar** (com ou sem notificação) e **Arquivar**. |
 | **Respostas** | Ler as partilhas de cada jovem, escrever observações privadas (o jovem não vê), exportar em PDF ou Excel. |
 | **Mensagens** | Dúvidas, pedidos de orientação e de encontros enviados pelos jovens, com até 3 fotos por mensagem (clique na foto para ampliar); responder (o jovem recebe notificação) ou **Excluir** (as fotos também são apagadas). |

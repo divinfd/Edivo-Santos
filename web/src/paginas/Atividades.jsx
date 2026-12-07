@@ -167,7 +167,7 @@ export function AtividadeEditor() {
           </div>
         </div>
         <label>Destinatários</label>
-        {admin && <label className="check"><input type="checkbox" checked={a.para_todos} onChange={(e) => set('para_todos', e.target.checked)} /> Todos os jovens</label>}
+        {admin && <label className="check"><input type="checkbox" checked={a.para_todos} onChange={(e) => set('para_todos', e.target.checked)} /> Todos os jovens dos meus grupos</label>}
         {!a.para_todos && <div>{(grupos || []).map((g) => <label key={g.id} className="check"><input type="checkbox" checked={a.grupos.includes(g.id)} onChange={() => set('grupos', a.grupos.includes(g.id) ? a.grupos.filter((x) => x !== g.id) : [...a.grupos, g.id])} /> {g.nome} <span className="mudo">({g.membros.length} jovens)</span></label>)}</div>}
       </div>
       <div className="cartao">

@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import {
-  q, q1, falha, json, binario, autenticar, auditar, texto, emailValido, hashSenha, validarSenha, senhaTemporaria,
+  q, q1, falha, json, binario, autenticar, auditar, texto, emailValido, hashSenha, confereSenha, validarSenha, senhaTemporaria,
   configCompleta, setConfig, CATEGORIAS, SECOES, garantirConteudoEs, CONFIG_PADRAO,
 } from './core.mjs';
-import { jovensVisiveis, gruposVisiveis, exigeJovemVisivel, exigeAtividadePainel, SQL_JOVEM_ELEGIVEL } from './escopo.mjs';
+import { jovensVisiveis, gruposVisiveis, exigeGrupoVisivel, exigeJovemVisivel, exigeAtividadePainel, SQL_JOVEM_ELEGIVEL } from './escopo.mjs';
 import { notificar, fcmConfigurado } from './fcm.mjs';
 import { obterLiturgia, buscarFonte, dataValida, hojeBrasil, tempoLiturgico } from './liturgia.mjs';
 import { emailConfigurado } from './email.mjs';
@@ -62,7 +62,7 @@ function validarPergunta(p, i) {
 async function exigeArquivo(u, id, escrita) {
   const f = await q1('SELECT * FROM arquivos WHERE id = $1', [Number(id) || 0]);
   if (!f) falha(404, 'Arquivo não encontrado.');
-  if (u.papel === 'admin' || f.criado_por === u.id) return f;
+  if (f.criado_por === u.id) return f;
   if (!escrita) {
     const ok = await q1(
       `SELECT 1 FROM atividades a WHERE a.arquivo_id = $1 AND (a.para_todos OR a.criado_por = $2 OR EXISTS (
@@ -78,14 +78,10 @@ async function salvarAtividade(u, body, id = null) {
   const titulo = texto(body.titulo, 200);
   if (!titulo) falha(400, 'Informe o título.');
   const categoria = CATEGORIAS.includes(body.categoria) ? body.categoria : CATEGORIAS[0];
-  let paraTodos = bool(body.para_todos);
-  let grupos = ids(body.grupos);
-  if (u.papel !== 'admin') {
-    const meus = await gruposVisiveis(u);
-    paraTodos = false;
-    grupos = grupos.filter((g) => meus.includes(g));
-    if (!grupos.length) falha(400, 'Escolha pelo menos um dos seus grupos.');
-  } else if (!paraTodos && !grupos.length) falha(400, 'Escolha "Todos os jovens" ou pelo menos um grupo.');
+  const meus = await gruposVisiveis(u);
+  const paraTodos = false;
+  const grupos = bool(body.para_todos) ? meus : ids(body.grupos).filter((g) => meus.includes(g));
+  if (!grupos.length) falha(400, meus.length ? 'Escolha pelo menos um dos seus grupos.' : 'Crie um grupo ou entre em um grupo antes de publicar.');
   const publicarEm = body.publicar_em ? new Date(body.publicar_em) : new Date();
   if (isNaN(publicarEm)) falha(400, 'Data de publicação inválida.');
   const prazo = /^\d{4}-\d{2}-\d{2}$/.test(body.prazo || '') ? body.prazo : null;
@@ -110,7 +106,7 @@ async function salvarAtividade(u, body, id = null) {
       [...vals, u.id],
     )).id;
   }
-  await q('DELETE FROM atividade_grupos WHERE atividade_id = $1', [id]);
+  await q('DELETE FROM atividade_grupos WHERE atividade_id = $1 AND grupo_id = ANY($2::int[])', [id, meus]);
   for (const g of grupos) await q('INSERT INTO atividade_grupos (atividade_id, grupo_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [id, g]);
   for (const a of atuais) if (!manter.has(a.id)) await q('DELETE FROM perguntas WHERE id = $1', [a.id]);
   const idsAtuais = new Set(atuais.map((a) => a.id));
@@ -219,12 +215,9 @@ export default function (r) {
     const email = emailValido(body.email);
     if (await q1('SELECT id FROM usuarios WHERE email = $1', [email])) falha(409, 'Já existe uma conta com este e-mail.');
     const nasc = /^\d{4}-\d{2}-\d{2}$/.test(body.data_nascimento || '') ? body.data_nascimento : null;
-    let grupos = ids(body.grupos);
-    if (u.papel !== 'admin') {
-      const meus = await gruposVisiveis(u);
-      grupos = grupos.filter((g) => meus.includes(g));
-      if (!grupos.length) falha(400, 'Escolha pelo menos um dos seus grupos para o jovem.');
-    }
+    const meus = await gruposVisiveis(u);
+    const grupos = ids(body.grupos).filter((g) => meus.includes(g));
+    if (!grupos.length) falha(400, 'Escolha pelo menos um dos seus grupos para o jovem.');
     const senha = body.senha ? validarSenha(body.senha) : senhaTemporaria();
     const novo = await q1(
       `INSERT INTO usuarios (nome, email, senha_hash, papel, status, data_nascimento, telefone, responsavel_legal_nome, responsavel_legal_contato, consentimento_confirmado_em, consentimento_confirmado_por)
@@ -286,8 +279,8 @@ export default function (r) {
       const novos = ids(body.grupos);
       const meus = await gruposVisiveis(u);
       const atuais = (await q('SELECT grupo_id FROM grupo_membros WHERE usuario_id = $1', [params.id])).map((g) => g.grupo_id);
-      for (const g of atuais) if (!novos.includes(g) && (!meus || meus.includes(g))) await q('DELETE FROM grupo_membros WHERE grupo_id=$1 AND usuario_id=$2', [g, params.id]);
-      for (const g of novos) if (!meus || meus.includes(g)) await q('INSERT INTO grupo_membros (grupo_id, usuario_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [g, params.id]);
+      for (const g of atuais) if (!novos.includes(g) && meus.includes(g)) await q('DELETE FROM grupo_membros WHERE grupo_id=$1 AND usuario_id=$2', [g, params.id]);
+      for (const g of novos) if (meus.includes(g)) await q('INSERT INTO grupo_membros (grupo_id, usuario_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [g, params.id]);
     }
     if (bool(body.consentimento_confirmado)) {
       await q('UPDATE usuarios SET consentimento_confirmado_em = COALESCE(consentimento_confirmado_em, now()), consentimento_confirmado_por = COALESCE(consentimento_confirmado_por, $2) WHERE id = $1', [params.id, u.id]);
@@ -334,6 +327,7 @@ export default function (r) {
     const u = await equipe(req);
     const o = await q1('SELECT * FROM observacoes WHERE id = $1', [params.id]);
     if (!o) falha(404, 'Observação não encontrada.');
+    await exigeJovemVisivel(u, o.jovem_id);
     if (u.papel !== 'admin' && o.autor_id !== u.id) falha(403, 'Somente o autor pode apagar esta observação.');
     await q('DELETE FROM observacoes WHERE id = $1', [params.id]);
     await auditar(u, 'observacao_apagada', { jovem: o.jovem_id }, ip);
@@ -413,16 +407,37 @@ export default function (r) {
   });
 
   // ---------- GRUPOS ----------
+  // Cada grupo tem idioma e senha. Só quem criou o grupo, quem entrou com a senha e os
+  // responsáveis colocados nele veem os jovens e os conteúdos do grupo.
+  const idiomaGrupo = (v) => (v === 'pt' || v === 'es' ? v : falha(400, 'Escolha o idioma do grupo.'));
+  const senhaGrupo = (v) => {
+    const s = String(v || '');
+    if (s.length < 4 || s.length > 100) falha(400, 'A senha do grupo deve ter pelo menos 4 caracteres.');
+    return s;
+  };
+  const SQL_RESPONSAVEL = "INSERT INTO grupo_responsaveis (grupo_id, usuario_id) SELECT $1, id FROM usuarios WHERE id = $2 AND papel IN ('admin','responsavel') ON CONFLICT DO NOTHING";
+
   r('GET', '/painel/grupos', async ({ req }) => {
     const u = await equipe(req);
     const g = await gruposVisiveis(u);
     return json(
       await q(
-        `SELECT g.id, g.nome, g.descricao,
+        `SELECT g.id, g.nome, g.descricao, g.idioma, g.criado_por, (g.senha_hash IS NOT NULL) AS tem_senha,
                 COALESCE((SELECT json_agg(gm.usuario_id) FROM grupo_membros gm WHERE gm.grupo_id = g.id), '[]') AS membros,
                 COALESCE((SELECT json_agg(json_build_object('id', us.id, 'nome', us.nome)) FROM grupo_responsaveis gr JOIN usuarios us ON us.id = gr.usuario_id WHERE gr.grupo_id = g.id), '[]') AS responsaveis
-           FROM grupos g WHERE ($1::int[] IS NULL OR g.id = ANY($1::int[])) ORDER BY g.nome`,
+           FROM grupos g WHERE g.id = ANY($1::int[]) ORDER BY g.nome`,
         [g],
+      ),
+    );
+  });
+
+  r('GET', '/painel/grupos/outros', async ({ req }) => {
+    const u = await admin(req);
+    return json(
+      await q(
+        `SELECT g.id, g.nome, g.idioma, (g.senha_hash IS NOT NULL) AS tem_senha FROM grupos g
+          WHERE NOT EXISTS (SELECT 1 FROM grupo_responsaveis gr WHERE gr.grupo_id = g.id AND gr.usuario_id = $1) ORDER BY g.nome`,
+        [u.id],
       ),
     );
   });
@@ -431,29 +446,51 @@ export default function (r) {
     const u = await admin(req);
     const nome = texto(body.nome, 120);
     if (!nome) falha(400, 'Informe o nome do grupo.');
-    const g = await q1('INSERT INTO grupos (nome, descricao) VALUES ($1,$2) RETURNING id', [nome, texto(body.descricao, 1000)]);
-    for (const m of ids(body.membros)) await q("INSERT INTO grupo_membros (grupo_id, usuario_id) SELECT $1, id FROM usuarios WHERE id = $2 AND papel = 'jovem' ON CONFLICT DO NOTHING", [g.id, m]);
-    for (const m of ids(body.responsaveis)) await q("INSERT INTO grupo_responsaveis (grupo_id, usuario_id) SELECT $1, id FROM usuarios WHERE id = $2 AND papel IN ('admin','responsavel') ON CONFLICT DO NOTHING", [g.id, m]);
+    const idioma = idiomaGrupo(body.idioma);
+    const senha = senhaGrupo(body.senha);
+    const g = await q1('INSERT INTO grupos (nome, descricao, idioma, senha_hash, criado_por) VALUES ($1,$2,$3,$4,$5) RETURNING id',
+      [nome, texto(body.descricao, 1000), idioma, hashSenha(senha), u.id]);
+    await q(SQL_RESPONSAVEL, [g.id, u.id]);
+    const v = await jovensVisiveis(u);
+    for (const m of ids(body.membros).filter((m) => v.includes(m))) await q("INSERT INTO grupo_membros (grupo_id, usuario_id) SELECT $1, id FROM usuarios WHERE id = $2 AND papel = 'jovem' ON CONFLICT DO NOTHING", [g.id, m]);
+    for (const m of ids(body.responsaveis)) await q(SQL_RESPONSAVEL, [g.id, m]);
     await auditar(u, 'grupo_criado', { grupo: g.id }, ip);
     return json({ id: g.id }, 201);
   });
 
+  r('POST', '/painel/grupos/:id/entrar', async ({ req, params, body, ip }) => {
+    const u = await admin(req);
+    const g = await q1('SELECT id, senha_hash FROM grupos WHERE id = $1', [Number(params.id) || 0]);
+    if (!g) falha(404, 'Grupo não encontrado.');
+    const erros = await q1("SELECT count(*)::int AS n FROM auditoria WHERE usuario_id = $1 AND acao = 'grupo_senha_errada' AND criado_em > now() - interval '15 minutes'", [u.id]);
+    if (erros.n >= 5) falha(429, 'Muitas tentativas. Aguarde 15 minutos e tente novamente.');
+    if (!g.senha_hash) falha(400, 'Este grupo ainda não tem senha. Peça para quem cuida do grupo criar uma senha.');
+    if (!confereSenha(String(body.senha || ''), g.senha_hash)) {
+      await auditar(u, 'grupo_senha_errada', { grupo: g.id }, ip);
+      falha(403, 'Senha do grupo incorreta.');
+    }
+    await q(SQL_RESPONSAVEL, [g.id, u.id]);
+    await auditar(u, 'grupo_entrou', { grupo: g.id }, ip);
+    return json({ ok: true });
+  });
+
   r('PUT', '/painel/grupos/:id', async ({ req, params, body, ip }) => {
     const u = await equipe(req);
-    const meus = await gruposVisiveis(u);
-    if (meus && !meus.includes(Number(params.id))) falha(404, 'Grupo não encontrado.');
+    await exigeGrupoVisivel(u, params.id);
     if (u.papel === 'admin') {
-      await q('UPDATE grupos SET nome = $1, descricao = $2 WHERE id = $3', [texto(body.nome, 120), texto(body.descricao, 1000), params.id]);
+      const nome = texto(body.nome, 120);
+      if (!nome) falha(400, 'Informe o nome do grupo.');
+      await q('UPDATE grupos SET nome = $1, descricao = $2, idioma = $3 WHERE id = $4', [nome, texto(body.descricao, 1000), idiomaGrupo(body.idioma), params.id]);
+      if (body.senha) await q('UPDATE grupos SET senha_hash = $1 WHERE id = $2', [hashSenha(senhaGrupo(body.senha)), params.id]);
       if (Array.isArray(body.responsaveis)) {
-        await q('DELETE FROM grupo_responsaveis WHERE grupo_id = $1', [params.id]);
-        for (const m of ids(body.responsaveis)) await q("INSERT INTO grupo_responsaveis (grupo_id, usuario_id) SELECT $1, id FROM usuarios WHERE id = $2 AND papel IN ('admin','responsavel') ON CONFLICT DO NOTHING", [params.id, m]);
+        await q('DELETE FROM grupo_responsaveis WHERE grupo_id = $1 AND usuario_id <> $2', [params.id, u.id]);
+        for (const m of ids(body.responsaveis)) await q(SQL_RESPONSAVEL, [params.id, m]);
       }
     }
     if (Array.isArray(body.membros)) {
       const v = await jovensVisiveis(u);
-      if (v) await q('DELETE FROM grupo_membros WHERE grupo_id = $1 AND usuario_id = ANY($2::int[])', [params.id, v]);
-      else await q('DELETE FROM grupo_membros WHERE grupo_id = $1', [params.id]);
-      for (const m of ids(body.membros).filter((m) => !v || v.includes(m))) await q("INSERT INTO grupo_membros (grupo_id, usuario_id) SELECT $1, id FROM usuarios WHERE id = $2 AND papel = 'jovem' ON CONFLICT DO NOTHING", [params.id, m]);
+      await q('DELETE FROM grupo_membros WHERE grupo_id = $1', [params.id]);
+      for (const m of ids(body.membros).filter((m) => v.includes(m))) await q("INSERT INTO grupo_membros (grupo_id, usuario_id) SELECT $1, id FROM usuarios WHERE id = $2 AND papel = 'jovem' ON CONFLICT DO NOTHING", [params.id, m]);
     }
     await auditar(u, 'grupo_editado', { grupo: Number(params.id) }, ip);
     return json({ ok: true });
@@ -461,6 +498,7 @@ export default function (r) {
 
   r('DELETE', '/painel/grupos/:id', async ({ req, params, ip }) => {
     const u = await admin(req);
+    await exigeGrupoVisivel(u, params.id);
     await q('DELETE FROM grupos WHERE id = $1', [params.id]);
     await auditar(u, 'grupo_excluido', { grupo: Number(params.id) }, ip);
     return json({ ok: true });
@@ -866,8 +904,7 @@ export default function (r) {
   // ---------- NOTIFICAÇÕES ----------
   r('GET', '/painel/notificacoes', async ({ req }) => {
     const u = await equipe(req);
-    const meu = u.papel === 'admin' ? '' : 'WHERE n.enviada_por = $1';
-    return json(await q(`SELECT n.*, u.nome AS enviada_por_nome FROM notificacoes n LEFT JOIN usuarios u ON u.id = n.enviada_por ${meu} ORDER BY n.criada_em DESC LIMIT 200`, meu ? [u.id] : []));
+    return json(await q('SELECT n.*, u.nome AS enviada_por_nome FROM notificacoes n LEFT JOIN usuarios u ON u.id = n.enviada_por WHERE n.enviada_por = $1 ORDER BY n.criada_em DESC LIMIT 200', [u.id]));
   });
 
   r('POST', '/painel/notificacoes', async ({ req, body, ip }) => {
@@ -878,13 +915,11 @@ export default function (r) {
     let paraTodos = bool(body.para_todos);
     let grupos = ids(body.grupos);
     let usuarios = ids(body.usuarios);
-    if (u.papel !== 'admin') {
-      const meusG = await gruposVisiveis(u);
-      const meusJ = await jovensVisiveis(u);
-      if (paraTodos) { paraTodos = false; grupos = meusG; }
-      grupos = grupos.filter((g) => meusG.includes(g));
-      usuarios = usuarios.filter((j) => meusJ.includes(j));
-    }
+    const meusG = await gruposVisiveis(u);
+    const meusJ = await jovensVisiveis(u);
+    if (paraTodos) { paraTodos = false; grupos = meusG; }
+    grupos = grupos.filter((g) => meusG.includes(g));
+    usuarios = usuarios.filter((j) => meusJ.includes(j));
     if (!paraTodos && !grupos.length && !usuarios.length) falha(400, 'Escolha os destinatários.');
     const ultima = await q1("SELECT count(*)::int AS n FROM notificacoes WHERE enviada_por = $1 AND criada_em > now() - interval '10 minutes'", [u.id]);
     if (ultima.n >= 5) falha(429, 'Muitas notificações em pouco tempo. Aguarde alguns minutos para não sobrecarregar os jovens.');
@@ -948,9 +983,9 @@ export default function (r) {
         `SELECT DISTINCT ON (r.usuario_id) r.id, r.usuario_id, r.criado_em, r.email_enviado, u.nome, u.email, u.papel
            FROM recuperacao_senha r JOIN usuarios u ON u.id = r.usuario_id
           WHERE NOT r.atendido AND NOT r.usado AND r.criado_em > now() - interval '7 days'
-            AND (u.papel = 'jovem' AND ($1::int[] IS NULL OR u.id = ANY($1::int[])) OR (u.papel <> 'jovem' AND $1::int[] IS NULL))
+            AND (u.papel = 'jovem' AND u.id = ANY($1::int[]) OR (u.papel <> 'jovem' AND $2))
           ORDER BY r.usuario_id, r.criado_em DESC`,
-        [v],
+        [v, u.papel === 'admin'],
       ),
     );
   });

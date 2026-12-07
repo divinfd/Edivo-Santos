@@ -92,7 +92,7 @@ export default function Encontros() {
             {DURACOES.map(([m, t]) => <option key={m} value={m}>{t}</option>)}
           </select>
           <label>Quem participa</label>
-          {admin && <label className="check"><input type="checkbox" checked={novo.para_todos} onChange={(e) => setNovo({ ...novo, para_todos: e.target.checked })} /> Todos os jovens</label>}
+          {admin && <label className="check"><input type="checkbox" checked={novo.para_todos} onChange={(e) => setNovo({ ...novo, para_todos: e.target.checked })} /> Todos os jovens dos meus grupos</label>}
           {!novo.para_todos && <div>{(grupos || []).map((g) => <label key={g.id} className="check"><input type="checkbox" checked={novo.grupos.includes(g.id)} onChange={() => alternar(g.id)} /> {g.nome}</label>)}</div>}
           <label className="check"><input type="checkbox" checked={novo.notificar} onChange={(e) => setNovo({ ...novo, notificar: e.target.checked })} /> Avisar os jovens agora por notificação</label>
           <p className="mudo">Todos recebem também um lembrete quando a sala abrir.</p>
