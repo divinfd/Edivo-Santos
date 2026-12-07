@@ -244,12 +244,8 @@ class _Inicio extends StatelessWidget {
         final completa = emEspanhol && mensagemEs.isNotEmpty ? mensagemEs : tr((d['mensagem_espiritual'] ?? '').toString());
         final (mensagem, frase, autor) = separarFrase(completa);
         final modulos = [
-          (Icons.menu_book, tr('Liturgia diária'), tr('Leituras e Evangelho do dia'), () => irPara(1)),
-          (Icons.self_improvement, tr('Minha Oração'), tr('Orações e materiais para você'), () => irPara(2)),
           (Icons.videocam, tr('Encontros por vídeo'), tr('Chamadas de vídeo com o seu grupo'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaEncontros()))),
           (Icons.diversity_3, tr('Família Guanelliana'), tr('São Luís Guanella e o carisma'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaFamilia()))),
-          (Icons.edit_note, tr('Meu Feedback'), tr('O que você partilhou'), () => irPara(3)),
-          (Icons.forum, tr('Contato'), tr('Fale com a equipe vocacional'), () => irPara(4)),
         ];
         return ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 24), children: [
           Container(
