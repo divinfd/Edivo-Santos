@@ -124,28 +124,31 @@ class _Cabecalho extends StatelessWidget {
           child: AnimatedSize(
             duration: const Duration(milliseconds: 200),
             alignment: Alignment.topCenter,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child: Column(children: [
               Row(children: [
-                Image.asset('assets/brasao.png', height: completo ? 64 : 38, semanticLabel: 'Brasão'),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text('Vocacional', style: TextStyle(color: Colors.white, fontSize: completo ? 22 : 15, fontWeight: FontWeight.w800, height: 1.1)),
-                    Text('Guanelianas', style: TextStyle(color: dourado, fontSize: completo ? 22 : 15, fontWeight: FontWeight.w800, height: 1.1)),
-                  ]),
-                ),
+                if (completo) const Spacer() else ...[
+                  Image.asset('assets/brasao.png', height: 38, semanticLabel: 'Brasão'),
+                  const SizedBox(width: 10),
+                  const Expanded(child: _Nome(tamanho: 15)),
+                ],
                 IconButton(tooltip: tr('Avisos'), color: icone.color, icon: const Icon(Icons.notifications_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaAvisos()))),
                 IconButton(tooltip: tr('Minha conta'), color: icone.color, icon: const Icon(Icons.account_circle_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaConta()))),
               ]),
               if (completo)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 16, 16, 0),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr('“Permanecei perto de Maria e avançai com segurança.”'), style: const TextStyle(color: Colors.white, fontSize: 17, fontStyle: FontStyle.italic, fontWeight: FontWeight.w600, height: 1.3)),
+                  padding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
+                  child: Column(children: [
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Image.asset('assets/brasao.png', height: 64, semanticLabel: 'Brasão'),
+                      const SizedBox(width: 12),
+                      const _Nome(tamanho: 22),
+                    ]),
+                    const SizedBox(height: 16),
+                    Text(tr('“Permanecei perto de Maria e avançai com segurança.”'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 17, fontStyle: FontStyle.italic, fontWeight: FontWeight.w600, height: 1.3)),
                     const SizedBox(height: 4),
-                    Text(tr('São Luís Guanella'), style: const TextStyle(color: dourado, fontSize: 14, fontWeight: FontWeight.w700)),
+                    Text('(${tr('São Luís Guanella')})', textAlign: TextAlign.center, style: const TextStyle(color: dourado, fontSize: 14, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 10),
-                    Text(fmtDataLonga(DateTime.now()), style: const TextStyle(color: Colors.white70, fontSize: 14)),
+                    Text(fmtDataLonga(DateTime.now()), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 14)),
                   ]),
                 ),
             ]),
@@ -153,6 +156,19 @@ class _Cabecalho extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _Nome extends StatelessWidget {
+  final double tamanho;
+  const _Nome({required this.tamanho});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text('Vocacional', style: TextStyle(color: Colors.white, fontSize: tamanho, fontWeight: FontWeight.w800, height: 1.1)),
+      Text('Guanelianas', style: TextStyle(color: dourado, fontSize: tamanho, fontWeight: FontWeight.w800, height: 1.1)),
+    ]);
   }
 }
 
