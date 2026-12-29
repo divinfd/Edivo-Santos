@@ -4,7 +4,7 @@ import {
   q, q1, falha, json, binario, autenticar, auditar, texto, emailValido, hashSenha, confereSenha, validarSenha, senhaTemporaria,
   configCompleta, setConfig, CATEGORIAS, SECOES, garantirConteudoEs, CONFIG_PADRAO,
 } from './core.mjs';
-import { jovensVisiveis, gruposVisiveis, exigeGrupoVisivel, exigeJovemVisivel, exigeAtividadePainel, SQL_JOVEM_ELEGIVEL } from './escopo.mjs';
+import { aplicarGrupo, jovensVisiveis, gruposVisiveis, exigeGrupoVisivel, exigeJovemVisivel, exigeAtividadePainel, SQL_JOVEM_ELEGIVEL } from './escopo.mjs';
 import { notificar, fcmConfigurado } from './fcm.mjs';
 import { obterLiturgia, buscarFonte, dataValida, hojeBrasil, tempoLiturgico } from './liturgia.mjs';
 import { emailConfigurado } from './email.mjs';
@@ -17,7 +17,7 @@ const MAX_PDF = 40 * 1024 * 1024;
 async function equipe(req) {
   const u = await autenticar(req);
   if (u.papel !== 'admin' && u.papel !== 'responsavel') falha(403, 'Acesso restrito aos responsáveis vocacionais.');
-  return u;
+  return aplicarGrupo(u, req);
 }
 async function admin(req) {
   const u = await equipe(req);
@@ -216,7 +216,7 @@ export default function (r) {
     if (await q1('SELECT id FROM usuarios WHERE email = $1', [email])) falha(409, 'Já existe uma conta com este e-mail.');
     const nasc = /^\d{4}-\d{2}-\d{2}$/.test(body.data_nascimento || '') ? body.data_nascimento : null;
     const meus = await gruposVisiveis(u);
-    const grupos = ids(body.grupos).filter((g) => meus.includes(g));
+    const grupos = u.grupo ? [u.grupo] : ids(body.grupos).filter((g) => meus.includes(g));
     if (!grupos.length) falha(400, 'Escolha pelo menos um dos seus grupos para o jovem.');
     const senha = body.senha ? validarSenha(body.senha) : senhaTemporaria();
     const novo = await q1(
@@ -276,8 +276,8 @@ export default function (r) {
       await q('DELETE FROM sessoes WHERE usuario_id = $1', [params.id]);
     }
     if (Array.isArray(body.grupos)) {
-      const novos = ids(body.grupos);
       const meus = await gruposVisiveis(u);
+      const novos = u.grupo ? [u.grupo] : ids(body.grupos);
       const atuais = (await q('SELECT grupo_id FROM grupo_membros WHERE usuario_id = $1', [params.id])).map((g) => g.grupo_id);
       for (const g of atuais) if (!novos.includes(g) && meus.includes(g)) await q('DELETE FROM grupo_membros WHERE grupo_id=$1 AND usuario_id=$2', [g, params.id]);
       for (const g of novos) if (meus.includes(g)) await q('INSERT INTO grupo_membros (grupo_id, usuario_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [g, params.id]);
@@ -575,7 +575,7 @@ export default function (r) {
           WHERE ($1::int[] IS NULL OR a.para_todos OR a.criado_por = $3 OR EXISTS (SELECT 1 FROM atividade_grupos ag WHERE ag.atividade_id = a.id AND ag.grupo_id = ANY($1::int[])))
             AND ($4::text IS NULL OR a.status = $4)
           ORDER BY a.publicar_em DESC`,
-        [g, v, u.id, status],
+        [g, v, u.grupo ? 0 : u.id, status],
       ),
     );
   });
@@ -904,7 +904,7 @@ export default function (r) {
   // ---------- NOTIFICAÇÕES ----------
   r('GET', '/painel/notificacoes', async ({ req }) => {
     const u = await equipe(req);
-    return json(await q('SELECT n.*, u.nome AS enviada_por_nome FROM notificacoes n LEFT JOIN usuarios u ON u.id = n.enviada_por WHERE n.enviada_por = $1 ORDER BY n.criada_em DESC LIMIT 200', [u.id]));
+    return json(await q('SELECT n.*, u.nome AS enviada_por_nome FROM notificacoes n LEFT JOIN usuarios u ON u.id = n.enviada_por WHERE n.enviada_por = $1 AND ($2::int IS NULL OR $2 = ANY(n.grupos)) ORDER BY n.criada_em DESC LIMIT 200', [u.id, u.grupo ?? null]));
   });
 
   r('POST', '/painel/notificacoes', async ({ req, body, ip }) => {

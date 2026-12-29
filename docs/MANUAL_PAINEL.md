@@ -9,17 +9,23 @@ Endereço: https://vocacional-guanelianas.netlify.app/painel
 
 O servidor confere essas permissões em cada pedido; não depende só do que aparece na tela.
 
-## Menu
-| Tela | O que fazer |
-|---|---|
+## Espaço de grupos (tela inicial)
+Ao entrar no painel, aparece a tela **Grupos**, com um cartão para cada grupo seu e o cartão **Criar grupo**.
+- **Criar grupo**: nome, descrição (opcional), **idioma** (espanhol ou português) e **senha**. Quem cria o grupo já entra nele, sem digitar a senha.
+- **Grupos de outros administradores**: aparecem só com o nome e o idioma. Para abrir, clique no cartão e digite a senha do grupo. Depois de 5 senhas erradas, é preciso esperar 15 minutos.
+- **Dentro do grupo**: o menu mostra o nome e o idioma do grupo e as opções abaixo (Visão geral, Jovens, Orações e materiais, Feedback, Mensagens, Encontros, Notificações e Dados do grupo). Tudo vale só para aquele grupo. Para trocar de grupo, clique em **← Todos os grupos**.
+- **Para todos os grupos**: Família Guanelliana, Frases do dia, Equipe, Configurações e Minha conta ficam na tela inicial, fora dos grupos.
+- Os jovens do grupo recebem orações, avisos, notificações, encontros e a frase do dia no idioma do grupo. Os menus do app continuam no idioma do celular.
+
+## Dentro de um grupo
 | **Visão geral** | Números do acompanhamento, últimas respostas, participação por período e pedidos de recuperação de senha (definir senha temporária). |
 | **Jovens** | Cadastrar, editar, aprovar cadastros feitos pelo app, desativar, ver o histórico individual. Menores: nome e contato do responsável legal. |
-| **Grupos** | Criar grupos com nome, **idioma** (espanhol ou português) e **senha**, e escolher responsáveis e jovens. Quem cria o grupo já entra nele. Em **Outros grupos** aparecem só o nome e o idioma dos grupos de outros administradores; para ver os jovens de um deles, clique em **Entrar no grupo** e digite a senha. Depois de 5 senhas erradas, é preciso esperar 15 minutos. Os jovens do grupo recebem orações, avisos, notificações, encontros e a frase do dia no idioma do grupo, mesmo que o celular esteja no outro idioma. Os menus do app continuam no idioma do celular. |
-| **Orações e materiais** | Nova oração/atividade: título, descrição, categoria, PDF, capa, vídeo, para quem (todos ou grupos), permitir cópia offline/baixar, perguntas (texto longo, resposta curta, múltipla escolha, escala; obrigatória ou não). Salvar como rascunho, **Publicar** (com ou sem notificação) e **Arquivar**. |
+| **Dados do grupo** | Mudar nome, descrição, idioma e senha do grupo, escolher responsáveis e jovens, ou excluir o grupo. |
+| **Orações e materiais** | Nova oração/atividade: título, descrição, categoria, PDF, capa, vídeo, vale para todos os jovens do grupo aberto, permitir cópia offline/baixar, perguntas (texto longo, resposta curta, múltipla escolha, escala; obrigatória ou não). Salvar como rascunho, **Publicar** (com ou sem notificação) e **Arquivar**. |
 | **Respostas** | Ler as partilhas de cada jovem, escrever observações privadas (o jovem não vê), exportar em PDF ou Excel. |
 | **Mensagens** | Dúvidas, pedidos de orientação e de encontros enviados pelos jovens, com até 3 fotos por mensagem (clique na foto para ampliar); responder (o jovem recebe notificação) ou **Excluir** (as fotos também são apagadas). |
-| **Encontros por vídeo** | Criar um encontro coletivo (título, dia e hora, duração, para todos ou grupos, notificar agora). O servidor cria uma sala privada no Daily.co; só os jovens dos grupos escolhidos entram, pelo app. A sala abre 30 minutos antes e fecha 30 minutos depois do fim; um lembrete é enviado perto do início. A equipe entra por aqui como moderadora. A tela mostra os minutos usados no mês: ao chegar a 9.000 (dos 10.000 grátis) ninguém mais entra até o mês seguinte, para nunca gerar cobrança. |
-| **Notificações** | Enviar comunicados/lembretes para todos, para grupos ou para jovens escolhidos. |
+| **Encontros por vídeo** | Criar um encontro coletivo (título, dia e hora, duração, notificar agora). O servidor cria uma sala privada no Daily.co; só os jovens do grupo aberto entram, pelo app. A sala abre 30 minutos antes e fecha 30 minutos depois do fim; um lembrete é enviado perto do início. A equipe entra por aqui como moderadora. A tela mostra os minutos usados no mês: ao chegar a 9.000 (dos 10.000 grátis) ninguém mais entra até o mês seguinte, para nunca gerar cobrança. |
+| **Notificações** | Enviar comunicados/lembretes para todos os jovens do grupo aberto ou para jovens escolhidos. |
 | **Frases do dia** | Frases de São Luís Guanella (espanhol e português, com a fonte). O app mostra uma por dia abaixo da mensagem de boas-vindas. |
 | **Família Guanelliana** | Textos, fotos e vídeos das seções São Luís Guanella, A Congregação, A Clara Providência e Carisma Guanelliano, com título e texto em português e em espanhol (o app mostra o idioma escolhido pelo jovem; se um idioma ficar vazio, o app traduz automaticamente). Os textos iniciais são rascunhos para as irmãs revisarem. |
 | **Equipe** *(admin)* | Cadastrar responsáveis e administradores, definir nova senha, desativar ou **Excluir**. |
@@ -29,8 +35,8 @@ O servidor confere essas permissões em cada pedido; não depende só do que apa
 ## Primeiros passos sugeridos
 1. Entrar com o administrador e trocar a senha em **Minha conta**.
 2. **Configurações**: preencher os contatos reais da equipe (ficam em branco no app até serem preenchidos).
-3. **Equipe** → cadastrar as irmãs responsáveis. **Grupos** → criar grupos e ligar responsáveis.
-4. **Jovens** → cadastrar ou aprovar os cadastros feitos pelo app.
+3. **Equipe** → cadastrar as irmãs responsáveis. Na tela inicial, **Criar grupo** para cada país, com idioma e senha.
+4. Dentro do grupo, **Jovens** → cadastrar ou aprovar os cadastros feitos pelo app.
 5. **Família Guanelliana** → revisar os textos.
 6. **Orações e materiais** → publicar a primeira oração.
 

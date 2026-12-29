@@ -1,5 +1,5 @@
 import { db, q, q1, falha, json, autenticar, auditar, texto } from './core.mjs';
-import { gruposVisiveis } from './escopo.mjs';
+import { aplicarGrupo, gruposVisiveis } from './escopo.mjs';
 import { notificar } from './fcm.mjs';
 import { idiomaDoUsuario, traduzirCampos } from './traducao.mjs';
 
@@ -116,7 +116,7 @@ const SQL_VISIVEL_JOVEM = `(e.para_todos OR EXISTS (SELECT 1 FROM grupo_membros 
 async function equipe(req) {
   const u = await autenticar(req);
   if (u.papel !== 'admin' && u.papel !== 'responsavel') falha(403, 'Acesso restrito aos responsáveis vocacionais.');
-  return u;
+  return aplicarGrupo(u, req);
 }
 
 async function exigeEncontroPainel(u, id) {
@@ -219,7 +219,7 @@ export default function (r) {
         WHERE e.inicio > now() - interval '30 days'
           AND ($1::int[] IS NULL OR e.criado_por = $2 OR e.para_todos OR e.grupos && $1::int[])
         ORDER BY e.inicio DESC`,
-      [meus, u.id],
+      [meus, u.grupo ? 0 : u.id],
     );
     const uso = videoConfigurado() ? await minutosUsadosMes().catch(() => null) : null;
     return json({ configurado: videoConfigurado(), uso: { usados: uso, limite: LIMITE_MIN, gratis: MINUTOS_GRATIS }, lista: lista.map((e) => ({ ...e, sala_url: undefined, situacao: situacao(e) })) });

@@ -14,7 +14,7 @@ function amanhaAs(h) {
 }
 
 export default function Encontros() {
-  const { admin, usuario } = useSessao();
+  const { admin, usuario, grupo } = useSessao();
   const [d, erro, recarregar] = useCarregar(() => api('/painel/encontros'));
   const [grupos] = useCarregar(() => api('/painel/grupos'));
   const [novo, setNovo] = useState(null);
@@ -23,7 +23,7 @@ export default function Encontros() {
 
   function abrirNovo() {
     setMsg('');
-    setNovo({ titulo: '', descricao: '', inicio: amanhaAs(19), duracao_min: 60, para_todos: admin, grupos: [], notificar: true });
+    setNovo({ titulo: '', descricao: '', inicio: amanhaAs(19), duracao_min: 60, para_todos: true, grupos: [], notificar: true });
   }
   const alternar = (id) => setNovo({ ...novo, grupos: novo.grupos.includes(id) ? novo.grupos.filter((x) => x !== id) : [...novo.grupos, id] });
 
@@ -92,8 +92,7 @@ export default function Encontros() {
             {DURACOES.map(([m, t]) => <option key={m} value={m}>{t}</option>)}
           </select>
           <label>Quem participa</label>
-          {admin && <label className="check"><input type="checkbox" checked={novo.para_todos} onChange={(e) => setNovo({ ...novo, para_todos: e.target.checked })} /> Todos os jovens dos meus grupos</label>}
-          {!novo.para_todos && <div>{(grupos || []).map((g) => <label key={g.id} className="check"><input type="checkbox" checked={novo.grupos.includes(g.id)} onChange={() => alternar(g.id)} /> {g.nome}</label>)}</div>}
+          <p className="mudo" style={{ marginTop: 4 }}>Todos os jovens do grupo <b>{grupo?.nome}</b>.</p>
           <label className="check"><input type="checkbox" checked={novo.notificar} onChange={(e) => setNovo({ ...novo, notificar: e.target.checked })} /> Avisar os jovens agora por notificação</label>
           <p className="mudo">Todos recebem também um lembrete quando a sala abrir.</p>
           {msg && <div className="erro">{msg}</div>}

@@ -7,7 +7,7 @@ export default function Notificacoes() {
   const [grupos] = useCarregar(() => api('/painel/grupos'));
   const [jovens] = useCarregar(() => api('/painel/jovens?status=ativo'));
   const [status] = useCarregar(() => api('/painel/status'));
-  const [f, setF] = useState({ titulo: '', corpo: '', destino: admin ? 'todos' : 'grupos', grupos: [], usuarios: [] });
+  const [f, setF] = useState({ titulo: '', corpo: '', destino: 'todos', grupos: [], usuarios: [] });
   const [msg, setMsg] = useState('');
   const [ok, setOk] = useState('');
   const alternar = (k, id) => setF({ ...f, [k]: f[k].includes(id) ? f[k].filter((x) => x !== id) : [...f[k], id] });
@@ -29,7 +29,7 @@ export default function Notificacoes() {
         <label>Mensagem</label><textarea maxLength={500} value={f.corpo} onChange={(e) => setF({ ...f, corpo: e.target.value })} />
         <label>Enviar para</label>
         <select value={f.destino} onChange={(e) => setF({ ...f, destino: e.target.value })} style={{ maxWidth: 300 }}>
-          {admin && <option value="todos">Todos os jovens dos meus grupos</option>}<option value="grupos">Grupos escolhidos</option><option value="jovens">Jovens escolhidos</option>
+          <option value="todos">Todos os jovens do grupo</option><option value="jovens">Jovens escolhidos</option>
         </select>
         {f.destino === 'grupos' && <div>{(grupos || []).map((g) => <label key={g.id} className="check"><input type="checkbox" checked={f.grupos.includes(g.id)} onChange={() => alternar('grupos', g.id)} /> {g.nome}</label>)}</div>}
         {f.destino === 'jovens' && <div style={{ maxHeight: 220, overflowY: 'auto' }}>{(jovens || []).map((j) => <label key={j.id} className="check"><input type="checkbox" checked={f.usuarios.includes(j.id)} onChange={() => alternar('usuarios', j.id)} /> {j.nome}</label>)}</div>}

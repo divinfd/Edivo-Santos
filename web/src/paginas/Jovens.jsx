@@ -46,9 +46,7 @@ function FormJovem({ inicial, grupos, fechar, salvo }) {
           <label className="check"><input type="checkbox" checked={!!f.consentimento_confirmado} onChange={set('consentimento_confirmado')} /> Confirmo que recebemos a autorização do responsável legal</label>
         </div>
       )}
-      <label>Grupos</label>
-      <div>{grupos.map((g) => <label key={g.id} className="check"><input type="checkbox" checked={f.grupos.includes(g.id)} onChange={() => setF({ ...f, grupos: f.grupos.includes(g.id) ? f.grupos.filter((x) => x !== g.id) : [...f.grupos, g.id] })} /> {g.nome}</label>)}
-        {!grupos.length && <span className="mudo">Nenhum grupo criado.</span>}</div>
+      <p className="mudo">O jovem fica no grupo <b>{grupos[0]?.nome}</b>.</p>
       {!f.id && <p className="mudo">Uma senha temporária será gerada para você entregar ao jovem.</p>}
       {msg && <div className="erro">{msg}</div>}
       <div className="acoes"><button onClick={salvar}>Salvar</button><button className="sec" onClick={fechar}>Cancelar</button></div>

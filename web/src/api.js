@@ -1,11 +1,17 @@
 const CHAVE = 'vg_painel_token';
 export const getToken = () => sessionStorage.getItem(CHAVE);
 export const setToken = (t) => (t ? sessionStorage.setItem(CHAVE, t) : sessionStorage.removeItem(CHAVE));
+const CHAVE_GRUPO = 'vg_painel_grupo';
+export const getGrupo = () => { try { return JSON.parse(sessionStorage.getItem(CHAVE_GRUPO)); } catch { return null; } };
+export const setGrupo = (g) => (g ? sessionStorage.setItem(CHAVE_GRUPO, JSON.stringify({ id: g.id, nome: g.nome, idioma: g.idioma })) : sessionStorage.removeItem(CHAVE_GRUPO));
+const SEM_ACESSO_GRUPO = 'Você não tem acesso a este grupo.';
 
 export async function api(caminho, { metodo = 'GET', corpo, bruto, tipo } = {}) {
   const headers = {};
   const t = getToken();
   if (t) headers.authorization = `Bearer ${t}`;
+  const g = getGrupo();
+  if (g) headers['x-grupo'] = String(g.id);
   let body;
   if (bruto) {
     body = bruto;
@@ -25,6 +31,10 @@ export async function api(caminho, { metodo = 'GET', corpo, bruto, tipo } = {}) 
     return r.arrayBuffer();
   }
   const d = await r.json();
+  if (r.status === 403 && g && d.erro === SEM_ACESSO_GRUPO) {
+    setGrupo(null);
+    window.dispatchEvent(new Event('grupo-invalido'));
+  }
   if (!r.ok) throw new Error(d.erro || 'Erro ' + r.status);
   return d;
 }

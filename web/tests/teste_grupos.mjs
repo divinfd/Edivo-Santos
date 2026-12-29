@@ -14,8 +14,9 @@ for (const [k, papel] of [['A1', 'admin'], ['A2', 'admin'], ['A3', 'admin'], ['J
 }
 const falhas = [];
 const ok = (c, n, x = '') => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + n + (c ? '' : ' ' + JSON.stringify(x).slice(0, 300))); if (!c) falhas.push(n); };
-async function req(m, cam, t, corpo) {
+async function req(m, cam, t, corpo, grupo) {
   const h = {}; if (t) h.authorization = 'Bearer ' + tok[t];
+  if (grupo) h['x-grupo'] = String(grupo);
   if (corpo) h['content-type'] = 'application/json';
   const r = await fetch(BASE + cam, { method: m, headers: h, body: corpo ? JSON.stringify(corpo) : undefined });
   return [r.status, (r.headers.get('content-type') || '').includes('json') ? await r.json() : null];
@@ -58,7 +59,18 @@ try {
   [s] = await req('PUT', `/painel/grupos/${br.id}`, 'A1', { nome: 'BR ' + sfx, idioma: 'pt', senha: 'novaSenha9', membros: [id.J1, id.J3] }); ok(s === 200, 'A1 troca a senha', s);
   const [, [g]] = [0, await sql.query('SELECT senha_hash FROM grupos WHERE id = $1', [br.id])]; ok(g.senha_hash.startsWith('scrypt$') && !g.senha_hash.includes('novaSenha9'), 'senha guardada com hash');
   [s, r] = await req('GET', '/painel/jovens', 'A3'); ok(!r.some((j) => j.id === id.J1), 'A3 sem senha continua sem ver', s);
+  [s, r] = await req('GET', '/painel/jovens', 'A1', null, es.id); ok(s === 403, 'A1 não abre o grupo Espanha pelo cabeçalho', [s, r]);
+  [s, r] = await req('GET', '/painel/grupos', 'A2', null, es.id); ok(s === 200 && r.length === 1 && r[0].id === es.id, 'dentro do grupo, só ele aparece', r);
+  [s, r] = await req('GET', '/painel/jovens', 'A2', null, es.id); ok(r.some((j) => j.id === id.J2) && !r.some((j) => j.id === id.J1), 'dentro do grupo Espanha, só jovens dele', r.map((j) => j.id));
+  [s, r] = await req('GET', '/painel/atividades', 'A2', null, es.id); ok(s === 200 && !r.some((a) => a.id === at.id), 'oração do Brasil não aparece no grupo Espanha', s);
+  [s, r] = await req('GET', '/painel/atividades', 'A2', null, br.id); ok(s === 200 && r.some((a) => a.id === at.id), 'oração aparece dentro do grupo Brasil', s);
+  const [s4, at2] = await req('POST', '/painel/atividades', 'A2', { titulo: 'Oración ES', descricao: 'x', para_todos: true }, es.id); ok(s4 === 201, 'cria oração dentro do grupo Espanha', at2);
+  [s, r] = await req('GET', '/painel/atividades', 'A2', null, br.id); ok(!r.some((a) => a.id === at2.id), 'oração da Espanha não aparece no grupo Brasil', s);
+  const [s5, jn] = await req('POST', '/painel/jovens', 'A2', { nome: 'Teste J4', email: `tj4-${sfx}@exemplo.test`, consentimento_confirmado: true, data_nascimento: '2000-01-01' }, es.id); ok(s5 === 201, 'cadastra jovem dentro do grupo', jn);
+  if (jn?.id) id.J4 = jn.id;
+  [s, r] = await req('GET', '/painel/grupos', 'A2', null, es.id); ok(r[0].membros.includes(jn?.id), 'jovem novo fica no grupo aberto', r[0].membros);
   [s] = await req('DELETE', `/painel/grupos/${es.id}`, 'A2'); ok(s === 200, 'A2 exclui o próprio grupo', s);
+  [s, r] = await req('GET', '/painel/jovens', 'A2', null, es.id); ok(s === 403, 'grupo excluído não abre mais', s);
 } finally {
   await sql.query('DELETE FROM atividades WHERE criado_por = ANY($1::int[])', [Object.values(id)]);
   await sql.query('DELETE FROM grupos WHERE id = ANY($1::int[])', [grupos]);

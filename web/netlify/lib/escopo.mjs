@@ -5,19 +5,32 @@ import { q, q1, falha } from './core.mjs';
  * colocados nele. Administradores também veem os jovens que ainda não estão em nenhum grupo,
  * para poderem aprovar o cadastro e colocá-los no grupo.
  */
+export const SEM_ACESSO_GRUPO = 'Você não tem acesso a este grupo.';
+
+/** O painel trabalha dentro de um grupo por vez (cabeçalho X-Grupo): tudo fica limitado a ele. */
+export async function aplicarGrupo(u, req) {
+  const v = req.headers.get('x-grupo');
+  if (!v) return u;
+  const id = Number(v);
+  if (!Number.isInteger(id) || !(await q1('SELECT 1 FROM grupo_responsaveis WHERE grupo_id = $1 AND usuario_id = $2', [id, u.id]))) falha(403, SEM_ACESSO_GRUPO);
+  u.grupo = id;
+  return u;
+}
+
 export async function jovensVisiveis(u) {
   const r = await q(
     `SELECT DISTINCT gm.usuario_id AS id FROM grupo_membros gm
-       JOIN grupo_responsaveis gr ON gr.grupo_id = gm.grupo_id WHERE gr.usuario_id = $1
+       JOIN grupo_responsaveis gr ON gr.grupo_id = gm.grupo_id WHERE gr.usuario_id = $1 AND ($3::int IS NULL OR gm.grupo_id = $3)
      UNION
      SELECT u.id FROM usuarios u WHERE $2 AND u.papel = 'jovem'
         AND NOT EXISTS (SELECT 1 FROM grupo_membros gm WHERE gm.usuario_id = u.id)`,
-    [u.id, u.papel === 'admin'],
+    [u.id, u.papel === 'admin', u.grupo ?? null],
   );
   return r.map((x) => x.id);
 }
 
 export async function gruposVisiveis(u) {
+  if (u.grupo) return [u.grupo];
   const r = await q('SELECT grupo_id AS id FROM grupo_responsaveis WHERE usuario_id = $1', [u.id]);
   return r.map((x) => x.id);
 }

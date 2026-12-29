@@ -24,7 +24,7 @@ export default function Atividades() {
             <td style={{ width: 56 }}>{a.capa_key && <img src={imagemUrl(a.capa_key)} alt="" style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6 }} />}</td>
             <td><b>{a.titulo}</b><div className="mudo">{a.categoria}{a.arquivo_nome && ' · PDF'}{a.perguntas > 0 && ` · ${a.perguntas} pergunta(s)`}</div></td>
             <td><span className={'tag ' + ST[a.status][1]}>{ST[a.status][0]}</span>{a.status === 'publicada' && new Date(a.publicar_em) > new Date() && <div className="mudo">aparece em {fmtDataHora(a.publicar_em)}</div>}{a.prazo && <div className="mudo">prazo {fmtData(a.prazo + 'T12:00:00')}</div>}</td>
-            <td>{a.para_todos ? 'Todos os jovens' : a.grupos.join(', ')}<div className="mudo">{a.destinatarios} jovem(ns)</div></td>
+            <td>{a.para_todos ? 'Todos os jovens (antiga)' : 'Jovens do grupo'}<div className="mudo">{a.destinatarios} jovem(ns)</div></td>
             <td>{a.concluidas}</td><td>{a.respostas}</td>
           </tr>
         ))}
@@ -75,7 +75,7 @@ function EditorPergunta({ p, i, total, mudar, remover, mover }) {
 export function AtividadeEditor() {
   const { id } = useParams();
   const nova = id === 'nova';
-  const { admin } = useSessao();
+  const { admin, grupo } = useSessao();
   const nav = useNavigate();
   const [status] = useCarregar(() => api('/painel/status'));
   const [grupos] = useCarregar(() => api('/painel/grupos'));
@@ -86,7 +86,7 @@ export function AtividadeEditor() {
   const [pendentes, setPendentes] = useState(null);
   const [notificar, setNotificar] = useState(true);
   useEffect(() => {
-    if (nova) setA({ titulo: '', descricao: '', categoria: '', capa_key: '', arquivo_id: null, publicar_em: new Date().toISOString(), prazo: '', permitir_download: false, permitir_offline: true, para_todos: admin, grupos: [], perguntas: [], status: 'rascunho' });
+    if (nova) setA({ titulo: '', descricao: '', categoria: '', capa_key: '', arquivo_id: null, publicar_em: new Date().toISOString(), prazo: '', permitir_download: false, permitir_offline: true, para_todos: true, grupos: [], perguntas: [], status: 'rascunho' });
     else api('/painel/atividades/' + id).then((x) => setA({ ...x, prazo: x.prazo ? String(x.prazo).slice(0, 10) : '' })).catch((e) => setMsg(e.message));
   }, [id]);
   if (!a) return msg ? <div className="erro">{msg}</div> : <p>Carregando...</p>;
@@ -167,8 +167,7 @@ export function AtividadeEditor() {
           </div>
         </div>
         <label>Destinatários</label>
-        {admin && <label className="check"><input type="checkbox" checked={a.para_todos} onChange={(e) => set('para_todos', e.target.checked)} /> Todos os jovens dos meus grupos</label>}
-        {!a.para_todos && <div>{(grupos || []).map((g) => <label key={g.id} className="check"><input type="checkbox" checked={a.grupos.includes(g.id)} onChange={() => set('grupos', a.grupos.includes(g.id) ? a.grupos.filter((x) => x !== g.id) : [...a.grupos, g.id])} /> {g.nome} <span className="mudo">({g.membros.length} jovens)</span></label>)}</div>}
+        <p className="mudo" style={{ marginTop: 4 }}>Todos os jovens do grupo <b>{grupo?.nome}</b>{grupos?.[0] && ` (${grupos[0].membros.length} jovens)`}.</p>
       </div>
       <div className="cartao">
         <h2 style={{ marginTop: 0 }}>Perguntas de feedback</h2>
